@@ -4,6 +4,7 @@ const Report = (() => {
   const PREDICT = '실험 전';           // 이 구분의 질문은 첫 기록 뒤에 잠깁니다.
   const preview = typeof REPORT_PREVIEW !== 'undefined' && REPORT_PREVIEW;
   let id = null, form = null, qs = [], d = null, last = null, pending = null, sending = false;
+  let live = false, note = '', hold = 0;   // live: 값이 계속 바뀌는 시뮬레이션. hold: 안내 문장을 잠시 그대로 두는 시각
 
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -21,7 +22,7 @@ const Report = (() => {
   const say = (t, bad) => { $('rMsg').textContent = t; $('rMsg').classList.toggle('bad', !!bad); };
 
   function open(x) {
-    id = x; form = REPORTS[x]; qs = form.questions; d = load(); last = null; pending = null;
+    id = x; form = REPORTS[x]; qs = form.questions; d = load(); last = null; pending = null; live = false; note = ''; hold = 0;
     $('viewer').classList.add('has-report');
     $('rNo').value = d.no; $('rCode').value = ''; say('');
     $('rPreview').hidden = !preview;
@@ -29,7 +30,8 @@ const Report = (() => {
     if (REPORT_URL) {
       fetch(REPORT_URL + '?exp=' + encodeURIComponent(x)).then(r => r.json()).then(r => {
         if (id !== x || !r.ok) return;
-        if (r.questions.length && JSON.stringify(r.questions) !== JSON.stringify(qs)) { qs = r.questions; drawQuestions(); }
+        if (!r.questions.length) return close();      // 설정 시트에 질문이 없는 실험은 보고서를 받지 않습니다.
+        if (JSON.stringify(r.questions) !== JSON.stringify(qs)) { qs = r.questions; drawQuestions(); }
         if (!r.open) say('지금은 보고서를 받고 있지 않아요. 선생님께 확인해 주세요.', true);
       }).catch(() => {});           // 못 불러오면 기본 질문을 그대로 씁니다.
     }
@@ -84,23 +86,26 @@ const Report = (() => {
     lock();
   }
   function drawLast() {
-    $('rLast').textContent = last ? rowText(last) : d.rows.length ? `${d.rows.length}회 기록했어요. 조건을 바꿔 다시 실험해 보세요.` : '실험을 하면 여기에서 결과를 기록할 수 있어요.';
-    $('rAdd').disabled = !last;
+    $('rAdd').disabled = !last || (live && JSON.stringify(last) === JSON.stringify(d.rows[d.rows.length - 1]));
+    if (Date.now() < hold) return;
+    $('rLast').setAttribute('aria-live', live ? 'off' : 'polite');
+    $('rLast').textContent = last ? (live ? '지금 값: ' : '') + rowText(last) : note ? note : d.rows.length ? `${d.rows.length}회 기록했어요. 조건을 바꿔 다시 실험해 보세요.` : '실험을 하면 여기에서 결과를 기록할 수 있어요.';
   }
   function drawSent() { $('rSent').textContent = d.sent; $('rSent').hidden = !d.sent; }
 
   function add() {
     if (!last) return;
     const miss = qs.find(q => q.group === PREDICT && !q.optional && !(d.answers[q.n] || '').trim());
-    if (miss) { show('rep'); say(''); $('rLast').textContent = `보고서 ${miss.n}번 예상을 먼저 쓰면 기록할 수 있어요.`; $('rq' + miss.n).focus(); return; }
+    if (miss) { show('rep'); say(''); hold = Date.now() + 5000; $('rLast').textContent = `보고서 ${miss.n}번 예상을 먼저 쓰면 기록할 수 있어요.`; $('rq' + miss.n).focus(); return; }
     if (d.rows.length >= 30) { $('rLast').textContent = '기록은 30회까지 할 수 있어요. 필요 없는 기록을 지워 주세요.'; return; }
-    d.rows.push(last); d.locked = true; last = null; save(); drawRows(); drawLast();
+    d.rows.push(last); d.locked = true; if (!live) last = null; save(); drawRows(); drawLast();
+    if (live) { hold = Date.now() + 2500; $('rLast').textContent = `${d.rows.length}회 기록했어요. 조건을 바꿔 다시 실험해 보세요.`; }
   }
 
   addEventListener('message', e => {
     const f = $('frame').querySelector('iframe');
     if (!id || !f || e.source !== f.contentWindow || e.data?.type !== 'earthlab:result') return;
-    last = {}; form.columns.forEach(([k]) => { last[k] = e.data.values[k] ?? null; });
+    last = e.data.values; live = !!e.data.live; note = e.data.note || '';
     drawLast();
   });
 

@@ -368,6 +368,21 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+/* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. 힘이 평형을 이룬 뒤에만 기록할 수 있습니다. */
+function report(){
+  const base={lat:S.lat+'°'+(S.hemi>0?'N':'S'),d:S.d},vg=G()/Math.abs(fC());
+  if(S.tab==='geo'){
+    const ss=steady(),off=Math.hypot(P.u-ss.u,P.v-ss.v)/Math.hypot(ss.u,ss.v);
+    if(off>0.003)return{note:'바람이 아직 변하고 있어요. 평형을 이루면 기록할 수 있어요.'+(S.damp?'':' "관성 진동 줄이기"를 켜 주세요.')};
+    return{values:{...base,kind:S.k?'지상풍':'지균풍',etc:S.k?'마찰 '+(S.k/10).toFixed(1):'마찰 없음',v:Math.hypot(P.u,P.v).toFixed(1),vg:vg.toFixed(1),
+      angle:Math.round(Math.abs(Math.atan2(P.v,P.u*S.hemi)/RAD))}};
+  }
+  const sol=gradSol();
+  if(!sol.ok)return{note:'이 조건에서는 힘이 평형을 이룰 수 없어 기록할 값이 없어요.'};
+  return{values:{...base,kind:S.type==='L'?'저기압 경도풍':'고기압 경도풍',etc:'중심 거리 '+S.r+' km',v:sol.V.toFixed(1),vg:vg.toFixed(1),angle:0}};
+}
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,values:null,...report()},'*'),250);
+
 /* controls */
 function setTab(t,push){S.tab=t;
   document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));

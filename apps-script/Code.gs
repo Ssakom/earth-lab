@@ -13,7 +13,23 @@ const FIRST_QUESTIONS = [
   ['coriolis', '회전원판', 5, '해석', '예', '판의 두 회전 방향은 지구의 어느 지역에 각각 해당할까? 그 까닭은?'],
   ['coriolis', '회전원판', 6, '해석', '예', '판의 회전 속도 차이는 지구에서 무엇의 차이에 해당할까?'],
   ['coriolis', '회전원판', 7, '결론', '예', '지구의 자전은 지표면 위에서 움직이는 물체의 방향에 어떤 영향을 주는가? 실험 결과를 근거로 정리해 보자.'],
-  ['coriolis', '회전원판', 8, '더 생각해 보기', '아니요', '먼 거리를 날아가는 미사일과 달리, 양궁 화살을 쏠 때는 전향력을 고려하지 않아도 될까? 구슬 속도를 바꾼 자유 실험과 연결해 설명해 보자.']
+  ['coriolis', '회전원판', 8, '더 생각해 보기', '아니요', '먼 거리를 날아가는 미사일과 달리, 양궁 화살을 쏠 때는 전향력을 고려하지 않아도 될까? 구슬 속도를 바꾼 자유 실험과 연결해 설명해 보자.'],
+  ['foucault', '푸코 진자', 1, '실험 전', '예', '서울에 아주 긴 진자를 매달아 하루 동안 흔들리게 두면 진자가 흔들리는 면(진동면)은 어떻게 될까? 북극에서도 똑같을까? 그렇게 생각한 까닭도 써 보자.'],
+  ['foucault', '푸코 진자', 2, '결과 정리', '예', '위에서 내려다볼 때 진동면은 북반구와 남반구에서 각각 어느 방향으로 돌았는가? 적도에서는 어떠했는가?'],
+  ['foucault', '푸코 진자', 3, '결과 정리', '예', '북극과 중위도 기록에서 진동면이 1시간에 몇 도씩 돌았는지 계산해 보자. (회전각 ÷ 경과 시간) 위도와 도는 빠르기는 어떤 관계인가?'],
+  ['foucault', '푸코 진자', 4, '결과 정리', '예', '3번에서 구한 값으로, 고른 중위도 지역에서 진동면이 한 바퀴 도는 데 걸리는 시간을 계산해 보자. 화면에 나온 값과 비교하면 어떠한가?'],
+  ['foucault', '푸코 진자', 5, '해석', '예', '진자를 옆으로 돌리는 힘이 없는데도 땅 위에 있는 사람에게는 진동면이 도는 것처럼 보인다. 북극에서 진자를 보고 있다고 생각하고 그 까닭을 설명해 보자.'],
+  ['foucault', '푸코 진자', 6, '해석', '예', '지구 그림에서 관측 위치를 극에서 적도로 옮기면 초록색 화살표(연직 성분)는 어떻게 변하는가? 이것으로 적도의 결과를 설명해 보자.'],
+  ['foucault', '푸코 진자', 7, '결론', '예', '푸코 진자는 어떻게 지구 자전의 증거가 될까? 위도에 따라 결과가 달랐던 점을 포함해 정리해 보자.'],
+  ['foucault', '푸코 진자', 8, '더 생각해 보기', '아니요', '회전원판 실험의 회전 방향과 회전 속도는 푸코 진자 실험의 무엇과 짝을 이룰까? 이를 바탕으로 전향력의 크기가 위도에 따라 어떻게 달라질지 예상해 보자.'],
+  ['wind', '지균풍과 경도풍', 1, '실험 전', '예', '멈춰 있던 공기 덩어리가 기압 차이 때문에 움직이기 시작했다. 북반구의 높은 하늘이라면 시간이 지난 뒤 이 공기는 어느 쪽으로 움직이고 있을까? 그렇게 생각한 까닭도 써 보자.'],
+  ['wind', '지균풍과 경도풍', 2, '결과 정리', '예', '지균풍 화면에서 "처음부터"를 누르고 관찰해 보자. 공기가 움직이기 시작해 등압선과 나란해질 때까지 풍속과 전향력은 어떻게 변하는가?'],
+  ['wind', '지균풍과 경도풍', 3, '결과 정리', '예', '등압선 간격만 다른 지균풍 기록 두 개를 비교해 보자. 풍속은 어떻게 달라졌는가? 그 까닭을 힘으로 설명해 보자.'],
+  ['wind', '지균풍과 경도풍', 4, '결과 정리', '예', '마찰력이 없을 때와 있을 때, 풍속과 등압선과 이루는 각은 각각 어떻게 다른가?'],
+  ['wind', '지균풍과 경도풍', 5, '해석', '예', '지표 부근의 바람이 등압선을 비스듬히 가로질러 저기압 쪽으로 부는 까닭을 세 힘의 평형으로 설명해 보자.'],
+  ['wind', '지균풍과 경도풍', 6, '해석', '예', '조건이 같은 저기압과 고기압에서 경도풍의 풍속을 지균풍의 풍속과 각각 비교해 보자. 어느 쪽이 더 빠른가? 그 까닭을 힘으로 설명해 보자.'],
+  ['wind', '지균풍과 경도풍', 7, '결론', '예', '바람의 방향과 빠르기는 무엇에 따라 달라지는가? 높은 하늘과 지표 부근, 곧은 등압선과 둥근 등압선을 비교하며 정리해 보자.'],
+  ['wind', '지균풍과 경도풍', 8, '더 생각해 보기', '아니요', '위도를 5°까지 낮추면 지균풍의 풍속은 어떻게 되는가? 적도 부근의 바람을 지균풍으로 설명하기 어려운 까닭을 생각해 보자.']
 ];
 
 /* ---------- 선생님 메뉴 ---------- */
@@ -22,6 +38,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('탐구 보고서')
     .addItem('처음 설정하기', 'setup')
     .addItem('새 학기 시트 만들기', 'newTerm')
+    .addItem('새 실험 질문 넣기', 'addQuestions')
     .addItem('보고서 보기 탭 만들기', 'makeView')
     .addToUi();
 }
@@ -31,8 +48,8 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss.getSheetByName(QUESTIONS)) {
     const q = ss.insertSheet(QUESTIONS);
-    const rows = [['실험 id', '실험 이름', '번호', '구분', '필수', '질문']].concat(FIRST_QUESTIONS);
-    q.getRange(1, 1, rows.length, 6).setValues(rows);
+    q.getRange(1, 1, 1, 6).setValues([['실험 id', '실험 이름', '번호', '구분', '필수', '질문']]);
+    fillQuestions_(q);
     q.setFrozenRows(1);
     q.setColumnWidth(6, 640);
   }
@@ -48,6 +65,26 @@ function setup() {
     s.setColumnWidth(3, 420);
   }
   if (!readSettings_()['기록 시트 주소']) newTerm();
+}
+
+/* 질문 탭에 아직 없는 실험의 질문만 아래에 덧붙입니다. 이미 있는 질문은 그대로 둡니다. */
+function addQuestions() {
+  const ui = SpreadsheetApp.getUi();
+  const q = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUESTIONS);
+  if (!q) { ui.alert('"처음 설정하기"를 먼저 눌러 주세요.'); return; }
+  const names = fillQuestions_(q);
+  if (names.length && readSettings_()['기록 시트 주소']) buildView_(SpreadsheetApp.openByUrl(readSettings_()['기록 시트 주소']));
+  ui.alert(names.length ? '질문을 넣었습니다: ' + names.join(', ') + '. 이제 모음웹에서 이 실험의 보고서를 받을 수 있습니다.' : '새로 넣을 질문이 없습니다.');
+}
+
+function fillQuestions_(q) {
+  const have = q.getDataRange().getDisplayValues().map(r => r[0].trim());
+  const rows = FIRST_QUESTIONS.filter(r => have.indexOf(r[0]) < 0);
+  if (!rows.length) return [];
+  const need = q.getLastRow() + rows.length - q.getMaxRows();
+  if (need > 0) q.insertRowsAfter(q.getMaxRows(), need);
+  q.getRange(q.getLastRow() + 1, 1, rows.length, 6).setValues(rows);
+  return rows.map(r => r[1]).filter((n, i, all) => all.indexOf(n) === i);
 }
 
 function newTerm() {

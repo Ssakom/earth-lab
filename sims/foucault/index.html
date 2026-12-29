@@ -543,6 +543,16 @@
   const redraw = () => { drawGlobe(); drawGraph(); };
   window.addEventListener('resize', redraw);
   setLat(90);
+
+  // 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. (3시간 이상 흔들린 뒤부터 기록 가능)
+  if (window.parent !== window) setInterval(() => {
+    const ready = S.hours >= 3;
+    window.parent.postMessage({
+      type: 'earthlab:result', live: true,
+      note: '경과 시간이 3시간을 넘으면 기록할 수 있어요.',
+      values: ready ? { phi: S.lat, lat: latLabel(S.lat).replace(' (적도)', ''), hours: S.hours.toFixed(1), dir: dirText(S.lat), turned: Math.abs(S.theta - 90).toFixed(1) } : null
+    }, '*');
+  }, 250);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
   requestAnimationFrame(frame);
 })();
