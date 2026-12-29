@@ -2,7 +2,7 @@
    설치 방법은 같은 폴더의 README.md를 보세요.
    이 스크립트가 붙은 시트가 "설정 시트"이고, 학생 보고서는 학기별 기록 시트에 따로 쌓입니다. */
 
-const SETTINGS = '설정', QUESTIONS = '질문';
+const SETTINGS = '설정', QUESTIONS = '질문', VIEW = '보고서 보기';
 const FIXED = ['제출 시각', '학번', '최신', '기록표', '제출번호'];
 
 const FIRST_QUESTIONS = [
@@ -22,6 +22,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('탐구 보고서')
     .addItem('처음 설정하기', 'setup')
     .addItem('새 학기 시트 만들기', 'newTerm')
+    .addItem('보고서 보기 탭 만들기', 'makeView')
     .addToUi();
 }
 
@@ -56,9 +57,48 @@ function newTerm() {
   const name = r.getResponseText().trim();
   if (r.getSelectedButton() !== ui.Button.OK || !name) return;
   const file = SpreadsheetApp.create('탐구 보고서 ' + name);
+  buildView_(file);
   writeSetting_('현재 학기', "'" + name);
   writeSetting_('기록 시트 주소', file.getUrl());
   ui.alert('이제 보고서가 "탐구 보고서 ' + name + '" 시트에 쌓입니다. 주소는 설정 탭에 있고, 이전 학기 시트는 그대로 남아 있습니다.');
+}
+
+/* 지금 학기 기록 시트에 "보고서 보기" 탭을 만듭니다. 이미 있으면 새로 고칩니다. */
+function makeView() {
+  const ui = SpreadsheetApp.getUi();
+  const url = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS) && readSettings_()['기록 시트 주소'];
+  if (!url) { ui.alert('"처음 설정하기"를 먼저 눌러 주세요.'); return; }
+  const file = SpreadsheetApp.openByUrl(url);
+  buildView_(file);
+  ui.alert('"' + file.getName() + '" 시트에 "보고서 보기" 탭을 만들었습니다. 그 탭에서 학번을 고르면 보고서가 펼쳐집니다.');
+}
+
+/* 수식으로만 되어 있어 새 제출이 오면 저절로 바뀝니다. 학생마다 "최신" 제출을 보여 줍니다. */
+function buildView_(file) {
+  const v = file.getSheetByName(VIEW) || file.insertSheet(VIEW, 0);
+  const names = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUESTIONS).getDataRange().getDisplayValues().slice(1)
+    .map(r => r[1].trim()).filter((n, i, all) => n && all.indexOf(n) === i);
+  const tab = `"'"&$B$1&"'!`, row = `INDIRECT(${tab}D"&$B$4&":"&$B$4)`, head = `INDIRECT(${tab}D1:1")`;
+  const pick = what => `=IF(ISNUMBER($B$4),TRANSPOSE(FILTER(${what},${head}<>"제출번호",${row}<>"")),"")`;
+
+  v.getRange('A1:A4').setValues([['실험'], ['학번'], ['제출 시각'], ['기록 시트의 줄 번호']]);
+  v.getRange('B2').setNumberFormat('@');
+  if (names.indexOf(v.getRange('B1').getDisplayValue()) < 0) v.getRange('B1').setValue(names[0] || '');
+  v.getRange('B3').setFormula(`=IF(ISNUMBER($B$4),INDIRECT(${tab}A"&$B$4),"")`).setNumberFormat('yyyy-mm-dd hh:mm');
+  v.getRange('B4').setFormula(`=IFERROR(MATCH($B$2&"|최신",ARRAYFORMULA(INDIRECT(${tab}B1:B")&"|"&INDIRECT(${tab}C1:C")),0),"제출 없음")`);
+  v.getRange('A6').setFormula(pick(head));
+  v.getRange('B6').setFormula(pick(row));
+  v.getRange('D1').setFormula('="제출한 학번 ("&COUNTA(D2:D)-COUNTBLANK(D2)&"명)"');
+  v.getRange('D2').setFormula(`=IFERROR(SORT(UNIQUE(FILTER(INDIRECT(${tab}B2:B"),INDIRECT(${tab}C2:C")="최신"))),"")`);
+
+  v.getRange('B1').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(names, true).build());
+  v.getRange('B2').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(v.getRange('D2:D'), true).setAllowInvalid(true).build());
+
+  v.setColumnWidth(1, 300); v.setColumnWidth(2, 620); v.setColumnWidth(3, 30); v.setColumnWidth(4, 150);
+  v.getRange('A:B').setWrap(true).setVerticalAlignment('top').setHorizontalAlignment('left');
+  v.getRange('A:A').setFontWeight('bold');
+  v.getRange('B1:B2').setBackground('#fff2cc').setFontWeight('bold');
+  v.getRange('D1').setFontWeight('bold');
 }
 
 /* ---------- 모음웹과 주고받기 ---------- */
