@@ -60,9 +60,11 @@
     $('home').hidden = !!x; $('viewer').hidden = !x;
     $('frame').replaceChildren();
     document.title = (x ? x.title + ' | ' : '') + '지구과학 시뮬레이션 탐구';
+    Report.close();
     if (x) {
       const f = el('iframe'); f.title = x.title; f.src = `sims/${x.id}/index.html`;
       $('frame').append(f); $('simTitle').textContent = x.title;
+      if (Report.enabled(id)) Report.open(id);
       scrollTo(0, 0); $('simTitle').focus();
     } else if (SUBJECTS.some(s => s.id === id)) $(id).scrollIntoView();
     else if (wasOpen) scrollTo(0, homeY);

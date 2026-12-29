@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지구과학 시뮬레이션 탐구</title>
-<meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍 실험이 있다.">
+<meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍 실험이 있다. 회전원판 실험은 결과를 기록해 탐구 보고서를 쓸 수 있다.">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -18,10 +18,40 @@
   <main id="layers"></main>
 </div>
 <div id="viewer" hidden>
-  <div class="bar"><a href="#" id="back">← 실험 목록</a><h2 id="simTitle" tabindex="-1"></h2></div>
-  <div id="frame"></div>
+  <div class="bar"><a href="#" id="back">← 실험 목록</a><h2 id="simTitle" tabindex="-1"></h2>
+    <div class="tabs"><button type="button" id="tabSim">실험</button><button type="button" id="tabRep">보고서</button></div></div>
+  <div class="work">
+    <div class="left">
+      <div id="frame"></div>
+      <div class="rec"><p id="rLast" aria-live="polite"></p><button type="button" class="go" id="rAdd">기록하기</button></div>
+    </div>
+    <form id="rForm" novalidate>
+      <h2>탐구 보고서</h2>
+      <p id="rPreview" class="small" hidden>미리보기입니다. 제출해도 저장되지 않아요.</p>
+      <div id="rPre"></div>
+      <h3>기록표</h3>
+      <p id="rEmpty" class="small">실험을 한 뒤 "기록하기"를 누르면 조건과 결과가 여기에 쌓여요.</p>
+      <div class="scroll"><table id="rTable"></table></div>
+      <p class="small">꼭 해야 하는 실험</p>
+      <ul id="rBasics"></ul>
+      <div id="rPost"></div>
+      <h3>제출</h3>
+      <div class="pair">
+        <div><label for="rNo">학번</label><input id="rNo" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+        <div><label for="rCode">제출 코드</label><input id="rCode" autocomplete="off" maxlength="20"></div>
+      </div>
+      <p id="rMsg" role="status"></p>
+      <button class="go" id="rSend">제출하기</button>
+      <p id="rSent" role="status" hidden></p>
+      <p class="small">쓰는 내용은 이 기기에 임시로 남아요. 함께 쓰는 기기라면 제출한 뒤 지워 주세요.</p>
+      <button type="button" class="x" id="rReset">모두 지우고 새로 쓰기</button>
+    </form>
+  </div>
 </div>
 <script src="experiments.js"></script>
+<script src="config.js"></script>
+<script src="reports.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

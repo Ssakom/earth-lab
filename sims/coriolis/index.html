@@ -218,6 +218,9 @@
     let msg = `가장자리 도착 위치: 각도기 눈금 <b>${reading}°</b> · 걸린 시간 ${T.toFixed(2)}초`;
     if (turns >= 1) msg += ` · <span class="warn">회전판이 ${turns.toFixed(1)}바퀴 이상 돌았습니다</span>`;
     $('readout').innerHTML = msg;
+    // 모음웹 안에서 열렸을 때 보고서 칸으로 결과를 보냅니다.
+    if (window.parent !== window) window.parent.postMessage({ type: 'earthlab:result', values: {
+      dir: dirName(state.run.dir), rpm: state.run.dir ? state.run.rpm : null, spd: state.run.spd, reading } }, '*');
     setLocked(false); updateSlotButtons();
   }
 
