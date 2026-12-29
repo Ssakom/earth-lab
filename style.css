@@ -1,0 +1,47 @@
+/* 지구 단면: 우주 → 대기와 바다 → 지각 → 맨틀 → 핵. 층 하나가 과목 하나입니다. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{color-scheme:light}
+body{margin:0;background:#17133b;color:#fff;font:500 17px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit}
+a:focus-visible{outline:3px solid #ff5a36;outline-offset:3px}
+
+header,.in{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+header{padding-top:clamp(24px,4vw,44px)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;font-weight:900;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:0}
+nav{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}
+nav div{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px}
+nav span{font-size:14px;color:#c3bdf0}
+nav a{font-weight:700;padding:10px 0;min-height:44px;text-underline-offset:5px;text-decoration-thickness:2px}
+
+.layer{position:relative;background:var(--c);color:var(--t);padding-block:26px 50px}
+.edge{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:30px;fill:var(--c);display:block}
+.scene{position:absolute;right:0;bottom:22px;height:calc(100% - 22px);width:min(46%,560px);pointer-events:none;overflow:visible}
+.in{position:relative}
+.layer h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:900;margin:0}
+.grade{margin:0;font-size:15px}
+.none{margin:6px 0 0;font-size:16px}
+.layer:last-child{padding-bottom:70px}
+.layer:last-child .scene{bottom:0;overflow:hidden}
+#planetary{--c:#17133b;--t:#fff}
+#earth-system{--c:#8fd0ee;--t:#0c2740}
+#earth{--c:#d99a55;--t:#2b1606}
+#science2{--c:#a83a26;--t:#fff}
+#science1{--c:#ffc43d;--t:#331a00}
+
+.cards{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px}
+.cards a{display:flex;flex-direction:column;height:100%;background:#fff;color:#0c2740;text-decoration:none;border-radius:10px;overflow:hidden}
+.cards img{display:block;width:100%;aspect-ratio:400/220;object-fit:cover}
+.cards div{padding:14px 18px 18px}
+.cards h3{margin:0 0 4px;font-size:22px;line-height:1.25;font-weight:900}
+.cards p{margin:0}
+.cards .ctl{margin-top:8px;font-size:15px;color:#40566a}
+.cards a:hover h3{text-decoration:underline;text-underline-offset:5px}
+
+#viewer{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:6px 20px;padding:4px max(16px,1.5vw)}
+.bar a{font-weight:700;min-height:44px;display:flex;align-items:center;white-space:nowrap}
+.bar h2{font-size:18px;line-height:1.25;margin:0;font-weight:700;outline:0}
+#frame{flex:1;display:flex}
+#frame iframe{flex:1;border:0;background:#fff}

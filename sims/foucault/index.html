@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위도별 푸코 진자 시뮬레이션</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2a33; --muted:#66707a; --line:#d9d3c7;
+    --accent:#1d5c8c; --accent-soft:#e3edf5; --nh:#c0392b; --sh:#1d6fb8; --vert:#2e8b57;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.55}
+  header{padding:18px 20px 6px;max-width:1240px;margin:0 auto}
+  header .unit{font-size:13px;color:var(--muted)}
+  header h1{margin:2px 0 4px;font-size:23px}
+  header p{margin:0;color:var(--muted);font-size:14px}
+  main{max-width:1240px;margin:0 auto;padding:10px 20px 40px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:16px;margin:0 0 8px}
+  .sub{font-size:12.5px;color:var(--muted);margin:-4px 0 8px}
+  .controls{display:grid;grid-template-columns:2fr 1fr;gap:14px 26px;align-items:start}
+  @media (max-width:860px){.controls{grid-template-columns:1fr}}
+  .t{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+  .range{display:flex;align-items:center;gap:12px}
+  .range input{flex:1;accent-color:var(--accent);height:30px}
+  .latOut{min-width:110px;text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .presets button,.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+  .presets button:hover{border-color:var(--accent)}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+  .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .btn{border:0;border-radius:10px;padding:10px 18px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  canvas{display:block;width:100%;border-radius:8px;background:#efeae0}
+  #pendCv{aspect-ratio:1/1}
+  #globeCv{aspect-ratio:1/0.92}
+  #graphCv{aspect-ratio:2.4/1}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+  .card .k{font-size:12px;color:var(--muted)}
+  .card .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .card .f{font-size:11.5px;color:var(--muted)}
+  .card.wide{grid-column:1/-1}
+  .clock{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px}
+  .clock b{font-variant-numeric:tabular-nums;font-size:16px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:center}
+  th{background:#f3efe6;font-weight:700}
+  td:first-child,th:first-child{text-align:left}
+  tr.click{cursor:pointer}
+  tr.click:hover{background:var(--accent-soft)}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff;margin-top:10px}
+  details summary{cursor:pointer;font-weight:700;font-size:15px}
+  details ul,details ol{margin:8px 0 2px;padding-left:22px}
+  details li{margin:4px 0}
+  .formula{font-family:"Times New Roman",serif;font-style:italic;font-size:17px;background:#f6f3ec;border-radius:6px;padding:2px 8px}
+  .two{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  @media (max-width:860px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="unit">Ⅲ-04. 대기를 움직이는 힘 · 지구 자전의 증거</div>
+  <h1>위도별 푸코 진자 시뮬레이션</h1>
+  <p>위도를 바꾸어 가며 푸코 진자의 진동면이 어느 방향으로, 얼마나 빠르게 회전하는지 관찰해 봅시다.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="controls">
+      <div>
+        <label class="t" for="lat">관측 위치의 위도</label>
+        <div class="range"><input id="lat" type="range" min="-90" max="90" step="0.5" value="90"><span class="latOut" id="latOut">90° N</span></div>
+        <div class="presets" id="presets">
+          <button data-lat="90">북극 (90°N)</button>
+          <button data-lat="48.85">파리 (48.9°N)</button>
+          <button data-lat="37.5">서울 (37.5°N)</button>
+          <button data-lat="0">적도 (0°)</button>
+          <button data-lat="-33.9">시드니 (33.9°S)</button>
+          <button data-lat="-90">남극 (90°S)</button>
+        </div>
+      </div>
+      <div>
+        <span class="t">시간 빠르기 (화면 1초 = 실제 시간)</span>
+        <div class="seg" id="speedSeg">
+          <button data-k="0.25">15분</button>
+          <button data-k="1" class="on">1시간</button>
+          <button data-k="2">2시간</button>
+          <button data-k="4">4시간</button>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="playBtn">❚❚ 일시정지</button>
+          <button class="btn ghost" id="resetBtn">처음부터</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>① 위에서 내려다본 푸코 진자</h2>
+      <div class="sub">바닥의 핀이 쓰러지는 순서로 진동면의 회전 방향을 확인합니다. 점선은 처음 진동면(남북 방향)입니다.</div>
+      <canvas id="pendCv"></canvas>
+      <div class="clock"><span>경과 시간 <b id="elapsed">0시간 00분</b></span><span>진동면 회전 <b id="turned">0°</b></span></div>
+    </div>
+    <div class="panel">
+      <h2>② 지구에서 본 관측 위치</h2>
+      <div class="sub">지구 자전 각속도(Ω) 중에서 관측 위치의 연직 방향 성분(Ω sinφ)만 진동면을 회전시킵니다.</div>
+      <canvas id="globeCv"></canvas>
+      <div class="cards">
+        <div class="card"><div class="k">진동면 회전 방향 (위에서 볼 때)</div><div class="v" id="cDir">시계 방향</div></div>
+        <div class="card"><div class="k">1시간 동안 회전각</div><div class="v" id="cRate">15.0°</div><div class="f">15° × sinφ</div></div>
+        <div class="card"><div class="k">하루(24시간) 동안 회전각</div><div class="v" id="cDay">360°</div><div class="f">360° × sinφ</div></div>
+        <div class="card"><div class="k">한 바퀴 회전하는 데 걸리는 시간</div><div class="v" id="cPeriod">24.0시간</div><div class="f">24시간 ÷ sinφ</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="two">
+      <div>
+        <h2>③ 위도에 따른 진동면 회전 주기</h2>
+        <div class="sub">위도가 낮아질수록 한 바퀴 도는 데 걸리는 시간이 길어지고, 적도에서는 회전하지 않습니다.</div>
+        <canvas id="graphCv"></canvas>
+      </div>
+      <div>
+        <h2>④ 위치별 비교</h2>
+        <div class="sub">행을 누르면 그 위치로 이동합니다.</div>
+        <table>
+          <thead><tr><th>위치</th><th>위도</th><th>회전 방향</th><th>회전 주기</th></tr></thead>
+          <tbody id="tbl"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>⑤ 생각해 보기</h2>
+    <ol style="margin:4px 0 0;padding-left:22px;font-size:15px">
+      <li>북극과 남극에서 진동면의 회전 방향은 어떻게 다른가? 그 까닭은 무엇일까?</li>
+      <li>적도에서는 왜 진동면이 회전하지 않을까? ②의 그림에서 Ω sinφ의 크기를 확인해 보자.</li>
+      <li>회전원판 실험에서 회전판의 회전 방향과 회전 속도는 푸코 진자의 무엇과 대응될까?</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const DEG = Math.PI / 180;
+  const OMEGA = 15;            // °/시간 (24시간 기준)
+  const SWING = 1.6;           // 화면상 진동 주기(초) — 실제 진자 주기가 아닌 표현용
+  const NPINS = 48;
+
+  const S = {
+    lat: 90, k: 1, playing: true,
+    hours: 0,                  // 경과 시간(시간)
+    theta: 90,                 // 진동면 방향(°, 동쪽=0, 반시계 +). 처음 = 남북
+    phase: 0,                  // 진동 위상용 실시간(초)
+    trail: [],                 // 바닥 좌표 궤적 [x,y,age]
+    pins: []
+  };
+
+  function resetPins(){
+    S.pins = [];
+    for (let i = 0; i < NPINS; i++) S.pins.push({ a: i * 360 / NPINS, down: false });
+    knockNear(S.theta, 0.1);
+  }
+  function angDist(a, b){ let d = ((a - b) % 360 + 540) % 360 - 180; return Math.abs(d); }
+  function knockNear(th, tol){
+    S.pins.forEach(p => {
+      if (angDist(p.a, th) <= tol || angDist(p.a, th + 180) <= tol) p.down = true;
+    });
+  }
+  // 진동면이 지나간 범위의 핀을 쓰러뜨림
+  function knockSweep(th0, th1){
+    const lo = Math.min(th0, th1), hi = Math.max(th0, th1);
+    S.pins.forEach(p => {
+      for (const off of [0, 180]){
+        // p.a + off + 360n 이 [lo, hi] 사이에 있는지
+        const base = p.a + off;
+        const n = Math.ceil((lo - base) / 360);
+        if (base + 360 * n <= hi) p.down = true;
+      }
+    });
+  }
+  function reset(){
+    S.hours = 0; S.theta = 90; S.phase = 0; S.trail = [];
+    resetPins();
+    updateCards();
+  }
+
+  // ---------- 컨트롤 ----------
+  const latIn = $('lat');
+  function latLabel(v){
+    if (Math.abs(v) < 0.01) return '0° (적도)';
+    return `${Math.abs(v).toFixed(1).replace(/\.0$/, '')}° ${v > 0 ? 'N' : 'S'}`;
+  }
+  function setLat(v){
+    S.lat = +v; latIn.value = v; $('latOut').textContent = latLabel(S.lat);
+    reset(); drawGlobe(); drawGraph(); renderTable();
+  }
+  latIn.addEventListener('input', e => setLat(e.target.value));
+  document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => setLat(b.dataset.lat)));
+  const spBtns = [...document.querySelectorAll('#speedSeg button')];
+  spBtns.forEach(b => b.addEventListener('click', () => {
+    S.k = +b.dataset.k; spBtns.forEach(x => x.classList.toggle('on', x === b));
+  }));
+  $('playBtn').addEventListener('click', () => {
+    S.playing = !S.playing;
+    $('playBtn').textContent = S.playing ? '❚❚ 일시정지' : '▶ 재생';
+  });
+  $('resetBtn').addEventListener('click', reset);
+
+  // ---------- 계산 ----------
+  const sinL = () => Math.sin(S.lat * DEG);
+  function dirText(lat){
+    if (Math.abs(lat) < 0.01) return '회전하지 않음';
+    return lat > 0 ? '시계 방향' : '시계 반대 방향';
+  }
+  function periodText(lat){
+    const s = Math.abs(Math.sin(lat * DEG));
+    if (s < 1e-4) return '회전하지 않음';
+    const T = 24 / s;
+    return T >= 1000 ? '약 ' + Math.round(T).toLocaleString() + '시간' : T.toFixed(1) + '시간';
+  }
+  function updateCards(){
+    const s = sinL();
+    $('cDir').textContent = dirText(S.lat);
+    $('cDir').style.color = Math.abs(S.lat) < 0.01 ? 'var(--ink)' : (S.lat > 0 ? 'var(--nh)' : 'var(--sh)');
+    $('cRate').textContent = (OMEGA * Math.abs(s)).toFixed(1) + '°';
+    $('cDay').textContent = Math.round(360 * Math.abs(s)) + '°';
+    $('cPeriod').textContent = periodText(S.lat);
+    const h = Math.floor(S.hours), m = Math.floor((S.hours - h) * 60);
+    $('elapsed').textContent = `${h}시간 ${String(m).padStart(2, '0')}분`;
+    const turned = Math.abs(S.theta - 90);
+    $('turned').textContent = Math.abs(S.lat) < 0.01 ? '0°' :
+      `${turned.toFixed(0)}° ${S.lat > 0 ? '(시계 방향)' : '(시계 반대 방향)'}`;
+  }
+
+  // ---------- 캔버스 ----------
+  function fit(cv){
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+  function arrow(ctx, x0, y0, x1, y1, color, width, dash){
+    const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
+    if (L < 2) return;
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width;
+    if (dash) ctx.setLineDash(dash);
+    const hl = Math.min(12, L * 0.4);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hl * 0.7, y1 - Math.sin(a) * hl * 0.7); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - Math.cos(a - 0.4) * hl, y1 - Math.sin(a - 0.4) * hl);
+    ctx.lineTo(x1 - Math.cos(a + 0.4) * hl, y1 - Math.sin(a + 0.4) * hl);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  // ① 진자 (위에서 본 모습)
+  const pendCv = $('pendCv');
+  function drawPend(){
+    const { ctx, w, h } = fit(pendCv);
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.40, A = R * 0.86;
+    ctx.clearRect(0, 0, w, h);
+    // 바닥
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.08, 0, Math.PI * 2); ctx.fillStyle = '#e4dccb'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#f7f3ea'; ctx.fill();
+    ctx.strokeStyle = '#cfc6b3'; ctx.lineWidth = 1;
+    for (let d = 0; d < 360; d += 15){
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(d * DEG) * R, cy - Math.sin(d * DEG) * R); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, A, 0, Math.PI * 2); ctx.stroke();
+    // 방위
+    ctx.fillStyle = '#5b6670'; ctx.font = `700 ${Math.max(13, R * 0.08)}px "Noto Sans KR"`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    [['북', 90], ['동', 0], ['남', 270], ['서', 180]].forEach(([t, d]) => {
+      ctx.fillText(t, cx + Math.cos(d * DEG) * R * 1.16, cy - Math.sin(d * DEG) * R * 1.16);
+    });
+    // 처음 진동면
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = '#8a94a0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy - A * 1.08); ctx.lineTo(cx, cy + A * 1.08); ctx.stroke(); ctx.restore();
+    // 궤적
+    const n = S.trail.length;
+    if (n > 1){
+      ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      const buckets = 8;
+      for (let b = 0; b < buckets; b++){
+        const i0 = Math.floor(n * b / buckets), i1 = Math.floor(n * (b + 1) / buckets);
+        if (i1 - i0 < 2) continue;
+        ctx.strokeStyle = `rgba(160,82,45,${0.08 + 0.55 * (b + 1) / buckets})`;
+        ctx.beginPath();
+        for (let i = Math.max(1, i0); i <= Math.min(n - 1, i1); i++){
+          const [x0, y0] = S.trail[i - 1], [x1, y1] = S.trail[i];
+          ctx.moveTo(cx + x0 * A, cy - y0 * A); ctx.lineTo(cx + x1 * A, cy - y1 * A);
+        }
+        ctx.stroke();
+      }
+    }
+    // 핀
+    const pr = Math.max(3, R * 0.022);
+    S.pins.forEach(p => {
+      const x = cx + Math.cos(p.a * DEG) * R * 0.93, y = cy - Math.sin(p.a * DEG) * R * 0.93;
+      if (p.down){
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-p.a * DEG);
+        ctx.fillStyle = '#b9b2a5'; ctx.fillRect(-pr * 0.6, -pr * 0.45, pr * 2.6, pr * 0.9); ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, pr, 0, Math.PI * 2); ctx.fillStyle = '#c0392b'; ctx.fill();
+        ctx.beginPath(); ctx.arc(x - pr * 0.3, y - pr * 0.3, pr * 0.35, 0, Math.PI * 2); ctx.fillStyle = '#f5b7b1'; ctx.fill();
+      }
+    });
+    // 현재 진동면
+    const th = S.theta * DEG;
+    ctx.save(); ctx.strokeStyle = 'rgba(29,92,140,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - Math.cos(th) * A * 1.08, cy + Math.sin(th) * A * 1.08);
+    ctx.lineTo(cx + Math.cos(th) * A * 1.08, cy - Math.sin(th) * A * 1.08); ctx.stroke(); ctx.restore();
+    // 회전 방향 화살표
+    if (Math.abs(S.lat) > 0.01){
+      const cw = S.lat > 0, rr = R * 1.0;
+      ctx.save(); ctx.strokeStyle = cw ? '#c0392b' : '#1d6fb8'; ctx.lineWidth = 3;
+      const a0 = -Math.PI * 0.30, a1 = -Math.PI * 0.12;
+      ctx.beginPath(); ctx.arc(cx, cy, rr * 1.02, a0, a1); ctx.stroke();
+      const at = cw ? a1 : a0, tang = cw ? at + Math.PI / 2 : at - Math.PI / 2;
+      const tx = cx + rr * 1.02 * Math.cos(at), ty = cy + rr * 1.02 * Math.sin(at);
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath();
+      ctx.moveTo(tx + Math.cos(tang) * 11, ty + Math.sin(tang) * 11);
+      ctx.lineTo(tx + Math.cos(tang + 2.5) * 11, ty + Math.sin(tang + 2.5) * 11);
+      ctx.lineTo(tx + Math.cos(tang - 2.5) * 11, ty + Math.sin(tang - 2.5) * 11);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    // 진자 추와 줄(위에서 보아 중심점에 매달림)
+    const s = Math.cos(2 * Math.PI * S.phase / SWING);
+    const bx = cx + Math.cos(th) * A * s, by = cy - Math.sin(th) * A * s;
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fillStyle = '#333'; ctx.fill();
+    const br = Math.max(7, R * 0.055);
+    const g = ctx.createRadialGradient(bx - br * 0.35, by - br * 0.35, br * 0.1, bx, by, br);
+    g.addColorStop(0, '#fff5d6'); g.addColorStop(0.4, '#d4a637'); g.addColorStop(1, '#7a5a12');
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    // 위치 표시
+    ctx.fillStyle = '#1d5c8c'; ctx.font = `700 ${Math.max(13, w * 0.03)}px "Noto Sans KR"`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('위도 ' + latLabel(S.lat), 10, 10);
+  }
+
+  // ② 지구 단면
+  const globeCv = $('globeCv');
+  function drawGlobe(){
+    const { ctx, w, h } = fit(globeCv);
+    ctx.clearRect(0, 0, w, h);
+    const R = Math.min(w * 0.30, h * 0.34), cx = w * 0.40, cy = h * 0.52;
+    // 자전축
+    ctx.save(); ctx.strokeStyle = '#6b7680'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(cx, cy + R * 1.25); ctx.lineTo(cx, cy - R * 1.12); ctx.stroke(); ctx.restore();
+    // 지구
+    const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
+    g.addColorStop(0, '#cfe6f5'); g.addColorStop(1, '#7fb0d3');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#4b7899'; ctx.lineWidth = 1.5; ctx.stroke();
+    // 위선
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1;
+    [-60, -30, 0, 30, 60].forEach(l => {
+      const yy = cy - R * Math.sin(l * DEG), rx = R * Math.cos(l * DEG);
+      ctx.beginPath(); ctx.ellipse(cx, yy, rx, rx * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.fillStyle = '#2c4a60'; ctx.font = `${Math.max(11, R * 0.085)}px "Noto Sans KR"`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText('적도', cx - R - 4, cy);
+    ctx.textAlign = 'center';
+    ctx.fillText('북극', cx - R * 0.28, cy - R - 10);
+    ctx.fillText('남극', cx - R * 0.28, cy + R + 12);
+    // 자전 각속도 Ω
+    const L = R * 0.55;
+    arrow(ctx, cx, cy - R * 1.08, cx, cy - R * 1.08 - L * 0.5, '#2c3e50', 3);
+    ctx.save(); ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy - R * 1.16, R * 0.16, R * 0.05, 0, 0.15 * Math.PI, 0.95 * Math.PI, true); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#2c3e50'; ctx.font = `700 ${Math.max(12, R * 0.1)}px "Noto Sans KR"`; ctx.textAlign = 'left';
+    ctx.fillText('Ω (자전)', cx + 8, cy - R * 1.08 - L * 0.42);
+
+    // 관측 위치
+    const phi = S.lat * DEG;
+    const px = cx + R * Math.cos(phi), py = cy - R * Math.sin(phi);
+    // 지면(접평면)
+    const tx = -Math.sin(phi), ty = -Math.cos(phi);       // 화면상 북쪽 접선 (위쪽 방향)
+    ctx.save(); ctx.strokeStyle = '#6d5a3a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px - tx * R * 0.28, py - ty * R * 0.28); ctx.lineTo(px + tx * R * 0.28, py + ty * R * 0.28); ctx.stroke(); ctx.restore();
+    // 반지름선
+    ctx.save(); ctx.strokeStyle = 'rgba(44,62,80,0.35)'; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.restore();
+    // 위도각 표시
+    if (Math.abs(S.lat) > 2){
+      ctx.save(); ctx.strokeStyle = '#8e44ad'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.22, 0, -phi, phi > 0); ctx.stroke();
+      ctx.fillStyle = '#8e44ad'; ctx.font = `italic 700 ${Math.max(12, R * 0.1)}px serif`; ctx.textAlign = 'left';
+      ctx.fillText('φ', cx + R * 0.26 * Math.cos(phi / 2), cy - R * 0.26 * Math.sin(phi / 2));
+      ctx.restore();
+    }
+    // 성분 분해 (관측 위치에서)
+    const ox = px, oy = py;
+    const Lv = L;
+    // Ω (축과 평행, 위쪽)
+    arrow(ctx, ox, oy, ox, oy - Lv, '#2c3e50', 2.5);
+    // 연직 성분: 바깥쪽 법선 방향으로 Lv sinφ
+    const nx = Math.cos(phi), ny = -Math.sin(phi);
+    const vs = Lv * Math.sin(phi);
+    // 수평 성분: 북쪽 접선 방향 Lv cosφ
+    const hs = Lv * Math.cos(phi);
+    arrow(ctx, ox, oy, ox + tx * hs, oy + ty * hs, '#8a94a0', 2, [5, 4]);
+    arrow(ctx, ox, oy, ox + nx * vs, oy + ny * vs, '#2e8b57', 4);
+    // 보조선
+    ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ox + nx * vs, oy + ny * vs); ctx.lineTo(ox, oy - Lv);
+    ctx.lineTo(ox + tx * hs, oy + ty * hs); ctx.stroke(); ctx.restore();
+    // 관측점
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fillStyle = '#c0392b'; ctx.fill();
+
+    // 범례
+    const lx = w * 0.70, ly = h * 0.12, fs = Math.max(12, w * 0.028);
+    ctx.font = `${fs}px "Noto Sans KR"`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const items = [
+      ['#2c3e50', 'Ω : 자전 각속도', null],
+      ['#2e8b57', 'Ω sinφ : 연직 성분', null],
+      ['#8a94a0', 'Ω cosφ : 수평 성분', [5, 4]]
+    ];
+    items.forEach(([c, t, d], i) => {
+      const y = ly + i * fs * 1.7;
+      ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3; if (d) ctx.setLineDash(d);
+      ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx + 22, y); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#333'; ctx.fillText(t, lx + 28, y);
+    });
+    // 연직 성분 값
+    const sv = Math.sin(phi);
+    const bx = w * 0.70, by = h * 0.74;
+    ctx.fillStyle = '#2e8b57'; ctx.font = `700 ${fs * 1.05}px "Noto Sans KR"`;
+    ctx.fillText(`sinφ = ${sv.toFixed(2)}`, bx, by);
+    ctx.fillStyle = '#555'; ctx.font = `${fs * 0.92}px "Noto Sans KR"`;
+    let note;
+    if (Math.abs(sv) < 0.005) note = '연직 성분 없음 → 회전 안 함';
+    else if (sv > 0) note = '위쪽 성분 → 시계 방향 회전';
+    else note = '아래쪽 성분 → 시계 반대 방향';
+    ctx.fillText(note, bx, by + fs * 1.6);
+  }
+
+  // ③ 그래프
+  const graphCv = $('graphCv');
+  function drawGraph(){
+    const { ctx, w, h } = fit(graphCv);
+    ctx.clearRect(0, 0, w, h);
+    const ml = 52, mr = 14, mt = 14, mb = 38;
+    const pw = w - ml - mr, ph = h - mt - mb, YMAX = 120;
+    const X = lat => ml + pw * lat / 90, Y = T => mt + ph * (1 - Math.min(T, YMAX) / YMAX);
+    ctx.font = '12px "Noto Sans KR"'; ctx.fillStyle = '#555'; ctx.strokeStyle = '#e2dccf'; ctx.lineWidth = 1;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let T = 0; T <= YMAX; T += 24){
+      ctx.beginPath(); ctx.moveTo(ml, Y(T)); ctx.lineTo(ml + pw, Y(T)); ctx.stroke();
+      ctx.fillText(T, ml - 6, Y(T));
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let l = 0; l <= 90; l += 15){
+      ctx.beginPath(); ctx.moveTo(X(l), mt); ctx.lineTo(X(l), mt + ph); ctx.stroke();
+      ctx.fillText(l + '°', X(l), mt + ph + 5);
+    }
+    ctx.fillText('위도 (북위·남위 공통)', ml + pw / 2, mt + ph + 21);
+    ctx.save(); ctx.translate(13, mt + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle';
+    ctx.fillText('회전 주기 (시간)', 0, 0); ctx.restore();
+    // 곡선
+    ctx.strokeStyle = '#1d5c8c'; ctx.lineWidth = 2.5; ctx.beginPath();
+    let started = false;
+    for (let l = 0.5; l <= 90; l += 0.25){
+      const T = 24 / Math.sin(l * DEG);
+      if (T > YMAX){ started = false; continue; }
+      const x = X(l), y = Y(T);
+      started ? ctx.lineTo(x, y) : (ctx.moveTo(x, y), started = true);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#66707a'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('↑ 적도에 가까울수록 무한히 길어짐', X(1), mt + 2);
+    // 현재 위치
+    const al = Math.abs(S.lat);
+    if (al > 0.01){
+      const T = 24 / Math.sin(al * DEG);
+      const x = X(al), y = Y(T);
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#c0392b';
+      ctx.beginPath(); ctx.moveTo(x, mt + ph); ctx.lineTo(x, y); ctx.lineTo(ml, y); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fillStyle = '#c0392b'; ctx.fill();
+      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "Noto Sans KR"';
+      ctx.textAlign = x > w * 0.7 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText(T > YMAX ? `${latLabel(S.lat)}: ${periodText(S.lat)} (그래프 밖)` : `${latLabel(S.lat)}: ${T.toFixed(1)}시간`,
+        x + (x > w * 0.7 ? -8 : 8), Math.max(mt + 16, y - 6));
+    } else {
+      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "Noto Sans KR"'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText('적도: 회전하지 않음', X(0) + 6, mt + ph - 4);
+    }
+  }
+
+  // ④ 표
+  const places = [['북극', 90], ['파리', 48.85], ['서울', 37.5], ['적도', 0], ['시드니', -33.9], ['남극', -90]];
+  function renderTable(){
+    const tb = $('tbl'); tb.innerHTML = '';
+    places.forEach(([n, l]) => {
+      const tr = document.createElement('tr'); tr.className = 'click';
+      if (Math.abs(l - S.lat) < 0.01) tr.style.background = 'var(--accent-soft)';
+      const c = Math.abs(l) < 0.01 ? 'inherit' : (l > 0 ? 'var(--nh)' : 'var(--sh)');
+      tr.innerHTML = `<td>${n}</td><td>${latLabel(l)}</td><td style="color:${c};font-weight:700">${dirText(l)}</td><td>${periodText(l)}</td>`;
+      tr.addEventListener('click', () => setLat(l));
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------- 루프 ----------
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (S.playing){
+      const dH = dt * S.k;
+      const th0 = S.theta;
+      S.hours += dH;
+      S.theta -= OMEGA * sinL() * dH;     // 북반구: 각도 감소 = 시계 방향
+      if (Math.abs(S.theta - th0) > 0) knockSweep(th0, S.theta);
+      S.phase += dt;
+      const s = Math.cos(2 * Math.PI * S.phase / SWING), th = S.theta * DEG;
+      S.trail.push([Math.cos(th) * s, Math.sin(th) * s]);
+      if (S.trail.length > 4000) S.trail.splice(0, S.trail.length - 4000);
+      updateCards();
+    }
+    drawPend();
+    requestAnimationFrame(frame);
+  }
+
+  const redraw = () => { drawGlobe(); drawGraph(); };
+  window.addEventListener('resize', redraw);
+  setLat(90);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

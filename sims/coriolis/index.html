@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회전원판 전향 효과 시뮬레이션</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2a33; --muted:#66707a; --line:#d9d3c7;
+    --accent:#1d5c8c; --accent-soft:#e3edf5; --trace:#7a2e8c; --warn:#b4541a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.5}
+  header{padding:18px 20px 6px;max-width:1200px;margin:0 auto}
+  header .unit{font-size:13px;color:var(--muted)}
+  header h1{margin:2px 0 4px;font-size:22px}
+  header p{margin:0;color:var(--muted);font-size:14px}
+  main{max-width:1200px;margin:0 auto;padding:10px 20px 40px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:15px;margin:0 0 10px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 22px;align-items:start}
+  .ctl label.t{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:10px 6px;font:inherit;font-size:14px;cursor:pointer;border-right:1px solid var(--line);color:var(--ink)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  .seg button:disabled{opacity:.5;cursor:not-allowed}
+  .range{display:flex;align-items:center;gap:10px}
+  .range input{flex:1;accent-color:var(--accent);height:28px}
+  .range output{min-width:84px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+  .btn{border:0;border-radius:10px;padding:12px 20px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chk{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
+  .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  .views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.views{grid-template-columns:1fr}}
+  .view h2{margin-bottom:2px}
+  .view .sub{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .cv{width:100%;aspect-ratio:1/1;display:block;border-radius:8px;background:#efeae0;touch-action:manipulation}
+  .readout{margin-top:8px;font-size:14px;min-height:22px}
+  .readout b{color:var(--trace)}
+  .warn{color:var(--warn);font-weight:700}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .slot{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}
+  .slot .name{font-size:13px;font-weight:700;text-align:center;min-height:38px;display:flex;align-items:center;justify-content:center}
+  .slot canvas{width:100%;aspect-ratio:1/1;background:#efeae0;border-radius:6px}
+  .slot .meta{font-size:12px;color:var(--muted);text-align:center;min-height:36px}
+  .slot .row{display:flex;gap:6px}
+  .slot .row button{flex:1;padding:7px 4px;font-size:13px;border-radius:8px}
+  details{font-size:14px}
+  details summary{cursor:pointer;font-weight:700}
+  details ol{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="unit">Ⅲ-04. 대기를 움직이는 힘 · 모형 실험</div>
+  <h1>회전원판을 이용한 전향 효과 시뮬레이션</h1>
+  <p>회전판 중심에서 가장자리 방향으로 쇠구슬을 굴리고, 회전판 위에 남은 잉크 궤적을 관찰해 봅시다.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>실험 조건 설정</h2>
+    <div class="controls">
+      <div class="ctl">
+        <label class="t">회전판 회전 방향</label>
+        <div class="seg" id="dirSeg">
+          <button data-dir="0">정지</button>
+          <button data-dir="1" class="on">시계 반대 방향 ↺</button>
+          <button data-dir="-1">시계 방향 ↻</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label class="t" for="rpm">회전판 회전 속도</label>
+        <div class="range"><input id="rpm" type="range" min="1" max="20" step="1" value="8"><output id="rpmOut">8 rpm</output></div>
+        <div class="hint">rpm = 1분 동안 회전하는 바퀴 수</div>
+      </div>
+      <div class="ctl">
+        <label class="t" for="spd">쇠구슬 굴리는 속도</label>
+        <div class="range"><input id="spd" type="range" min="10" max="60" step="5" value="30"><output id="spdOut">30 cm/s</output></div>
+        <div class="hint">회전판 반지름은 30 cm입니다.</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="rollBtn">● 쇠구슬 굴리기</button>
+      <button class="btn ghost" id="clearBtn">새 각도기로 교체</button>
+      <label class="chk"><input type="checkbox" id="slow"> 느리게 보기 (¼배속)</label>
+    </div>
+  </section>
+
+  <section class="views">
+    <div class="panel view">
+      <h2>① 회전판 밖에서 본 모습</h2>
+      <div class="sub">회전판 옆에 서서 내려다본 장면입니다. 점선은 쇠구슬이 실제로 지나간 길입니다.</div>
+      <canvas class="cv" id="labCv"></canvas>
+    </div>
+    <div class="panel view">
+      <h2>② 회전판 위에 남은 잉크 궤적</h2>
+      <div class="sub">실험 후 회전판(원형 각도기)을 떼어 내어 본 모습입니다. 굴리기 시작한 방향이 0°(위쪽)입니다.</div>
+      <canvas class="cv" id="diskCv"></canvas>
+      <div class="readout" id="readout">쇠구슬을 굴려 보세요.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>결과 비교판</h2>
+    <div class="hint" style="margin:-4px 0 10px">실험이 끝난 뒤 알맞은 칸의 [현재 결과 저장]을 누르면 궤적이 저장됩니다. 칸 이름과 다른 조건으로 저장해도 됩니다.</div>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>사용 방법</summary>
+      <ol>
+        <li>회전 방향, 회전 속도, 쇠구슬 속도를 정합니다. 회전판은 설정한 대로 계속 돌고 있습니다.</li>
+        <li>[쇠구슬 굴리기]를 누르면 회전판 중심의 굴림대에서 쇠구슬이 위쪽(가장자리 방향)으로 굴러갑니다.</li>
+        <li>①에서는 쇠구슬이 실제로 움직이는 모습을, ②에서는 회전판 위에 남은 잉크 궤적을 봅니다.</li>
+        <li>②의 각도기 눈금으로 쇠구슬이 회전판 가장자리에 도착한 위치를 읽습니다.</li>
+        <li>결과를 결과 비교판에 저장하고, 조건을 바꿔 가며 궤적을 비교합니다.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  const R_CM = 30;                // 회전판 반지름(cm)
+  const state = {
+    dir: 1, rpm: 8, spd: 30, slow: false,
+    diskAngle: 0,                 // 실험실 기준 회전판 각도(rad, 반시계 +)
+    rolling: false, t: 0,
+    launchAngle: 0,               // 굴리기 시작할 때의 회전판 각도
+    run: null,                    // 현재 실험의 조건
+    trace: [],                    // 회전판 좌표(발사 방향=+y로 정렬) 궤적, 단위: 반지름=1
+    labPath: [],                  // 실험실 좌표 실제 경로
+    result: null                  // 끝난 실험 결과
+  };
+
+  const $ = id => document.getElementById(id);
+  const labCv = $('labCv'), diskCv = $('diskCv');
+  const omega = () => state.dir * state.rpm * 2 * Math.PI / 60;   // rad/s
+
+  // ---------- 컨트롤 ----------
+  const dirBtns = [...document.querySelectorAll('#dirSeg button')];
+  dirBtns.forEach(b => b.addEventListener('click', () => {
+    if (state.rolling) return;
+    state.dir = +b.dataset.dir;
+    dirBtns.forEach(x => x.classList.toggle('on', x === b));
+    $('rpm').disabled = state.dir === 0;
+  }));
+  $('rpm').addEventListener('input', e => { state.rpm = +e.target.value; $('rpmOut').textContent = state.rpm + ' rpm'; });
+  $('spd').addEventListener('input', e => { state.spd = +e.target.value; $('spdOut').textContent = state.spd + ' cm/s'; });
+  $('slow').addEventListener('change', e => state.slow = e.target.checked);
+  $('rollBtn').addEventListener('click', roll);
+  $('clearBtn').addEventListener('click', () => {
+    if (state.rolling) return;
+    state.trace = []; state.labPath = []; state.result = null;
+    $('readout').textContent = '새 각도기를 붙였습니다. 쇠구슬을 굴려 보세요.';
+    updateSlotButtons();
+  });
+
+  function setLocked(lock){
+    dirBtns.forEach(b => b.disabled = lock);
+    $('rpm').disabled = lock || state.dir === 0;
+    $('spd').disabled = lock;
+    $('rollBtn').disabled = lock;
+    $('clearBtn').disabled = lock;
+  }
+
+  function roll(){
+    if (state.rolling) return;
+    state.rolling = true; state.t = 0;
+    state.launchAngle = state.diskAngle;
+    state.run = { dir: state.dir, rpm: state.rpm, spd: state.spd };
+    state.trace = [[0,0]]; state.labPath = [[0,0]]; state.result = null;
+    $('readout').textContent = '쇠구슬이 굴러가는 중…';
+    setLocked(true); updateSlotButtons();
+  }
+
+  // ---------- 물리 ----------
+  // 실험실 좌표: 쇠구슬은 +y 방향으로 직선 운동 p = (0, v t)
+  // 회전판 좌표(발사 순간 정렬): q = Rot(-ωt)·p
+  function stepRoll(dt){
+    const v = state.run.spd / R_CM;                 // 반지름/s
+    const w = state.run.dir * state.run.rpm * 2*Math.PI/60;
+    const T = 1 / v;                                // 가장자리 도착 시간
+    const sub = 6;
+    for (let i=0;i<sub;i++){
+      let t = Math.min(state.t + dt/sub, T);
+      const r = v * t;
+      state.labPath.push([0, r]);
+      const a = -w * t;                             // 회전판 기준 위치 각
+      // Rot(a)·(0,r) = (-r sin a, r cos a)
+      state.trace.push([-r*Math.sin(a), r*Math.cos(a)]);
+      state.t = t;
+      if (t >= T){ finish(w, T); return; }
+    }
+  }
+
+  function finish(w, T){
+    state.rolling = false;
+    const last = state.trace[state.trace.length-1];
+    // 각도기 눈금: 0°=위쪽, 시계 방향으로 증가
+    let deg = Math.atan2(last[0], last[1]) * 180/Math.PI;
+    deg = (deg + 360) % 360;
+    const turns = Math.abs(w*T) / (2*Math.PI);
+    const reading = Math.round(deg);
+    state.result = {
+      trace: state.trace.slice(), labPath: state.labPath.slice(),
+      run: { ...state.run }, reading, turns, time: T
+    };
+    let msg = `가장자리 도착 위치: 각도기 눈금 <b>${reading}°</b> · 걸린 시간 ${T.toFixed(2)}초`;
+    if (turns >= 1) msg += ` · <span class="warn">회전판이 ${turns.toFixed(1)}바퀴 이상 돌았습니다</span>`;
+    $('readout').innerHTML = msg;
+    setLocked(false); updateSlotButtons();
+  }
+
+  // ---------- 그리기 ----------
+  function fit(cv){
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth;
+    if (cv.width !== Math.round(w*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr); }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return { ctx, size: w };
+  }
+
+  // 원형 각도기 (rot: 화면상 회전, 반시계 +)
+  function drawProtractor(ctx, cx, cy, R, rot, small){
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-rot);
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2);
+    ctx.fillStyle = '#fbfaf5'; ctx.fill();
+    ctx.lineWidth = small ? 1 : 2; ctx.strokeStyle = '#5b6670'; ctx.stroke();
+    ctx.strokeStyle = '#cfd5da'; ctx.lineWidth = 1;
+    for (let k=1;k<4;k++){ ctx.beginPath(); ctx.arc(0,0,R*k/4,0,Math.PI*2); ctx.stroke(); }
+    for (let d=0; d<360; d+=10){
+      // 0°=위, 시계 방향 증가
+      const a = d*Math.PI/180;
+      const sx = Math.sin(a), sy = -Math.cos(a);
+      const major = d % 30 === 0;
+      if (major){
+        ctx.strokeStyle = '#dde2e6'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(sx*R, sy*R); ctx.stroke();
+      }
+      ctx.strokeStyle = '#5b6670';
+      ctx.beginPath(); ctx.moveTo(sx*R, sy*R); ctx.lineTo(sx*R*(major?0.9:0.95), sy*R*(major?0.9:0.95)); ctx.stroke();
+      if (major && !small){
+        ctx.save();
+        ctx.translate(sx*R*0.82, sy*R*0.82); ctx.rotate(a);
+        ctx.fillStyle = d===0 ? '#1d5c8c' : '#5b6670';
+        ctx.font = `${d===0?'700 ':''}${Math.max(10, R*0.075)}px "Noto Sans KR", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(d + '°', 0, 0);
+        ctx.restore();
+      }
+    }
+    ctx.beginPath(); ctx.arc(0,0,R*0.02+1.5,0,Math.PI*2); ctx.fillStyle='#5b6670'; ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTrace(ctx, cx, cy, R, pts, rot, width){
+    if (!pts || pts.length < 2) return;
+    const c = Math.cos(rot), s = Math.sin(rot);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(122,46,140,0.9)'; ctx.lineWidth = width; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    pts.forEach(([x,y],i) => {
+      const X = x*c - y*s, Y = x*s + y*c;
+      const px = cx + X*R, py = cy - Y*R;
+      i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+    });
+    ctx.stroke(); ctx.restore();
+  }
+
+  function drawBall(ctx, x, y, r){
+    const g = ctx.createRadialGradient(x-r*0.35, y-r*0.35, r*0.1, x, y, r);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(0.35,'#b9c0c6'); g.addColorStop(1,'#4b535a');
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle = g; ctx.fill();
+  }
+
+  function drawRotArrow(ctx, cx, cy, R, dir){
+    if (!dir) return;
+    ctx.save();
+    ctx.strokeStyle = '#1d5c8c'; ctx.fillStyle = '#1d5c8c'; ctx.lineWidth = 3;
+    const rr = R*1.07;
+    const a0 = -Math.PI*0.80, a1 = -Math.PI*0.55;   // 화면 각도(시계 +)
+    ctx.beginPath(); ctx.arc(cx, cy, rr, a0, a1); ctx.stroke();
+    // 화살촉: dir=1(반시계)이면 a0 쪽, -1이면 a1 쪽
+    const at = dir === 1 ? a0 : a1;
+    const tx = cx + rr*Math.cos(at), ty = cy + rr*Math.sin(at);
+    const tang = dir === 1 ? at - Math.PI/2 : at + Math.PI/2;
+    const hl = 10;
+    ctx.beginPath();
+    ctx.moveTo(tx + Math.cos(tang)*hl, ty + Math.sin(tang)*hl);
+    ctx.lineTo(tx + Math.cos(tang+2.5)*hl, ty + Math.sin(tang+2.5)*hl);
+    ctx.lineTo(tx + Math.cos(tang-2.5)*hl, ty + Math.sin(tang-2.5)*hl);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLab(){
+    const { ctx, size } = fit(labCv);
+    const cx = size/2, cy = size/2, R = size*0.40;
+    ctx.clearRect(0,0,size,size);
+    // 회전판 받침
+    ctx.beginPath(); ctx.arc(cx,cy,R*1.02,0,Math.PI*2); ctx.fillStyle='#c9c2b3'; ctx.fill();
+    drawProtractor(ctx, cx, cy, R, state.diskAngle, false);
+    // 잉크 궤적: 회전판과 함께 회전
+    const rel = state.diskAngle - state.launchAngle;
+    const pts = state.rolling ? state.trace : (state.result ? state.result.trace : null);
+    drawTrace(ctx, cx, cy, R, pts, rel, Math.max(2.5, R*0.018));
+    drawRotArrow(ctx, cx, cy, R, state.dir);
+    // 실제 경로(실험실 기준 직선)
+    const lp = state.rolling ? state.labPath : (state.result ? state.result.labPath : null);
+    if (lp && lp.length > 1){
+      const end = lp[lp.length-1][1];
+      ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle='#d0402b'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - end*R); ctx.stroke(); ctx.restore();
+    }
+    // 굴림대 (회전판 위에 고정되지 않음)
+    ctx.save();
+    ctx.fillStyle = 'rgba(70,80,90,0.85)';
+    const rw = R*0.10, rh = R*0.32;
+    ctx.fillRect(cx - rw/2, cy + R*0.02, rw, rh);
+    ctx.fillStyle = '#fff'; ctx.font = `${Math.max(10,R*0.055)}px "Noto Sans KR"`; ctx.textAlign='center';
+    ctx.save(); ctx.translate(cx, cy + R*0.02 + rh/2); ctx.rotate(-Math.PI/2); ctx.textBaseline='middle'; ctx.fillText('굴림대', 0, 0); ctx.restore();
+    ctx.restore();
+    // 쇠구슬
+    const br = Math.max(5, R*0.035);
+    if (state.rolling){
+      const y = state.labPath[state.labPath.length-1][1];
+      drawBall(ctx, cx, cy - y*R, br);
+    } else if (!state.result){
+      drawBall(ctx, cx, cy, br);
+    }
+    // 범례
+    ctx.save(); ctx.font = `${Math.max(11, size*0.028)}px "Noto Sans KR"`; ctx.textBaseline='middle';
+    ctx.setLineDash([6,5]); ctx.strokeStyle='#d0402b'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(10, size-16); ctx.lineTo(34, size-16); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#333'; ctx.fillText('쇠구슬의 실제 경로', 40, size-16);
+    ctx.strokeStyle='rgba(122,46,140,0.9)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(10, size-38); ctx.lineTo(34, size-38); ctx.stroke();
+    ctx.fillText('회전판에 남은 잉크 궤적', 40, size-38);
+    const txt = state.dir === 0 ? '회전판 정지' : `${state.dir===1?'시계 반대 방향':'시계 방향'} · ${state.rpm} rpm`;
+    ctx.textAlign='left'; ctx.fillStyle='#1d5c8c'; ctx.font = `700 ${Math.max(12, size*0.032)}px "Noto Sans KR"`;
+    ctx.fillText(txt, 10, 18);
+    ctx.restore();
+  }
+
+  function drawDiskView(cv, pts, opts = {}){
+    const { ctx, size } = fit(cv);
+    const cx = size/2, cy = size/2, R = size*(opts.small ? 0.44 : 0.42);
+    ctx.clearRect(0,0,size,size);
+    drawProtractor(ctx, cx, cy, R, 0, !!opts.small);
+    drawTrace(ctx, cx, cy, R, pts, 0, opts.small ? 2 : Math.max(2.5, R*0.018));
+    if (!opts.small && pts && pts.length > 1){
+      const [x,y] = pts[pts.length-1];
+      ctx.beginPath(); ctx.arc(cx + x*R, cy - y*R, Math.max(4, R*0.02), 0, Math.PI*2);
+      ctx.fillStyle = state.rolling ? '#7a2e8c' : '#d0402b'; ctx.fill();
+    }
+  }
+
+  // ---------- 결과 비교판 ----------
+  const slotDefs = [
+    '회전하지 않을 때',
+    '시계 반대 방향으로 회전할 때',
+    '시계 방향으로 회전할 때',
+    '시계 반대 방향으로 빠르게 회전할 때',
+    '자유 실험 1',
+    '자유 실험 2'
+  ];
+  const slots = slotDefs.map(name => ({ name, data: null, el: null }));
+  const slotWrap = $('slots');
+  slots.forEach((s, i) => {
+    const el = document.createElement('div'); el.className = 'slot';
+    el.innerHTML = `<div class="name">${s.name}</div><canvas></canvas><div class="meta">비어 있음</div>
+      <div class="row"><button class="btn primary save">현재 결과 저장</button><button class="btn ghost del">비우기</button></div>`;
+    slotWrap.appendChild(el);
+    s.el = el;
+    el.querySelector('.save').addEventListener('click', () => {
+      if (!state.result) return;
+      s.data = JSON.parse(JSON.stringify(state.result));
+      renderSlot(s);
+    });
+    el.querySelector('.del').addEventListener('click', () => { s.data = null; renderSlot(s); });
+  });
+
+  function dirName(d){ return d === 0 ? '정지' : d === 1 ? '시계 반대 방향' : '시계 방향'; }
+  function renderSlot(s){
+    const cv = s.el.querySelector('canvas');
+    drawDiskView(cv, s.data ? s.data.trace : null, { small: true });
+    const m = s.el.querySelector('.meta');
+    if (s.data){
+      const r = s.data.run;
+      m.innerHTML = `${dirName(r.dir)}${r.dir? ' · '+r.rpm+' rpm':''}<br>구슬 ${r.spd} cm/s · 도착 <b style="color:#7a2e8c">${s.data.reading}°</b>`;
+    } else m.textContent = '비어 있음';
+    s.el.querySelector('.del').disabled = !s.data;
+  }
+  function updateSlotButtons(){
+    slots.forEach(s => s.el.querySelector('.save').disabled = !state.result);
+  }
+
+  // ---------- 루프 ----------
+  let last = performance.now();
+  function frame(now){
+    let dt = Math.min(0.05, (now - last)/1000); last = now;
+    if (state.slow) dt *= 0.25;
+    state.diskAngle += omega() * dt;
+    if (state.rolling) stepRoll(dt);
+    drawLab();
+    drawDiskView(diskCv, state.rolling ? state.trace : (state.result ? state.result.trace : null));
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', () => slots.forEach(renderSlot));
+  slots.forEach(renderSlot); updateSlotButtons();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => slots.forEach(renderSlot));
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

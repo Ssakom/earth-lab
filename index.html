@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지구과학 시뮬레이션 탐구</title>
+<meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍 실험이 있다.">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="home">
+  <header>
+    <h1>지구과학 시뮬레이션 탐구</h1>
+    <p>직접 해 보기 어려운 실험을 조건을 바꿔 가며 해 보세요.</p>
+    <nav id="jump" aria-label="과목 바로가기"></nav>
+  </header>
+  <main id="layers"></main>
+</div>
+<div id="viewer" hidden>
+  <div class="bar"><a href="#" id="back">← 실험 목록</a><h2 id="simTitle" tabindex="-1"></h2></div>
+  <div id="frame"></div>
+</div>
+<script src="experiments.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

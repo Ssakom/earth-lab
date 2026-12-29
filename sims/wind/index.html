@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지균풍·경도풍 시뮬레이션</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 수업용 실험 도구, 교과서 그림처럼 정확하게
+   IDEA: 일기도 위에 공기 덩어리 하나를 올려놓고 힘을 화살표로 그리는 판서
+   PICTURE: 등압선이 그려진 캔버스, 공기 덩어리와 힘 벡터가 실시간으로 움직임
+   COLOUR and TYPE: 흰 일기도 바탕 + 검은 등압선, 힘마다 고정 색(빨강·파랑·주황·회색), Noto Sans KR
+   LAYOUT: 상단 제목·탭, 큰 캔버스 + 오른쪽 조작판, 아래 원리·탐구 질문 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171a,#eceef0);--sub:light-dark(#5b6168,#a3a9b0);
+--line:light-dark(#d9dce0,#2c3035);--panel:light-dark(#f3f4f6,#1a1d20);
+--pgf:#d6281f;--cor:light-dark(#1f5fd6,#5b93ff);--cen:light-dark(#d97a00,#ffa630);--fri:light-dark(#6b6f75,#9aa0a6);--acc:light-dark(#15171a,#eceef0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.lead{margin:0;color:var(--sub);max-width:62ch}
+.tabs{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap;border-bottom:2px solid var(--ink)}
+.tabs button{font:inherit;font-weight:700;font-size:16px;padding:10px 18px;min-height:44px;border:0;background:none;color:var(--sub);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--pgf)}
+.tabs button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding-top:16px}
+.stage{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;min-height:480px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.badge{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font-size:13px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--cen) 0 6px,transparent 6px 10px)!important}
+.panel{background:var(--panel);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.panel h2{font-size:14px;margin:0;color:var(--sub);font-weight:700}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:500}
+.ctl output{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl small{display:block;color:var(--sub);font-size:13px;line-height:1.4}
+input[type=range]{width:100%;height:32px;accent-color:var(--pgf);margin:2px 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;font-weight:700;min-height:44px;border:0;background:var(--bg);color:var(--sub);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;flex:1}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--ink);flex:none}
+.read{display:grid;grid-template-columns:auto auto;gap:4px 12px;font-size:15px;border-top:1px solid var(--line);padding-top:12px}
+.read dt{color:var(--sub)}.read dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center}
+.bar b{display:block;height:14px;border-radius:3px;transition:width .2s}
+.bar span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;line-height:1.5;margin:0;padding:10px 12px;border-left:4px solid var(--cen);background:var(--bg)}
+.explain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;border-top:2px solid var(--ink);margin-top:8px}
+.explain h3{font-size:20px;margin:0 0 8px}
+.explain p,.explain li{max-width:66ch}
+.eq{font-size:18px;font-weight:700;background:var(--panel);padding:10px 14px;border-radius:6px;display:inline-block;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+ol{padding-left:1.3em;margin:6px 0}li{margin-bottom:6px}
+.foot{font-size:13px;color:var(--sub)}
+[hidden]{display:none!important}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.explain{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:380px}.tabs button{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>지균풍과 경도풍</h1>
+  <p class="lead">공기 덩어리에 작용하는 기압경도력, 전향력, 원심력, 마찰력이 바람을 어떻게 만드는지 값을 바꿔 가며 관찰합니다.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-geo" aria-selected="true" data-tab="geo">① 지균풍 · 지상풍</button>
+    <button role="tab" id="tab-gradient" aria-selected="false" data-tab="gradient">② 경도풍</button>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+<div class="main">
+  <div class="stage">
+    <div class="fig"><canvas id="cv"></canvas><div class="badge" id="badge">북반구 37°N</div></div>
+    <div class="legend">
+      <span><i style="background:var(--pgf)"></i>기압경도력</span>
+      <span><i style="background:var(--cor)"></i>전향력</span>
+      <span data-only="gradient" hidden><i class="dash" style="background:var(--cen)"></i><em style="font-style:normal" id="lgCen">원심력</em></span>
+      <span data-only="geo"><i style="background:var(--fri)"></i>마찰력</span>
+      <span><i style="background:var(--acc);height:6px"></i>바람(속도)</span>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="row">
+      <button class="btn primary" id="play">일시정지</button>
+      <button class="btn" id="reset">처음부터</button>
+    </div>
+
+    <div class="ctl">
+      <h2>공통 조건</h2>
+    </div>
+    <div class="seg" id="hemi">
+      <button data-v="1" aria-pressed="true">북반구</button>
+      <button data-v="-1" aria-pressed="false">남반구</button>
+    </div>
+    <div class="ctl">
+      <label for="lat">위도 <output id="latO">37°</output></label>
+      <input type="range" id="lat" min="5" max="80" step="1" value="37">
+    </div>
+    <div class="ctl">
+      <label for="d">등압선 간격 (4 hPa마다) <output id="dO">300 km</output></label>
+      <input type="range" id="d" min="100" max="600" step="10" value="300">
+      <small>간격이 좁을수록 기압경도력이 큽니다.</small>
+    </div>
+
+    <div data-only="geo">
+      <div class="ctl">
+        <label for="k">마찰력 <output id="kO">0</output></label>
+        <input type="range" id="k" min="0" max="30" step="1" value="0">
+        <small>0이면 상층(지균풍), 키우면 지표 부근(지상풍)이 됩니다.</small>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" data-k="0">상층 (마찰 없음)</button>
+        <button class="btn" data-k="10">지표 (마찰 있음)</button>
+      </div>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="damp" checked><span>관성 진동 줄이기<br><small style="color:var(--sub);font-size:13px">교과서 그림처럼 매끄럽게 평형에 도달합니다. 끄면 실제 운동 방정식대로 출렁입니다.</small></span></label>
+    </div>
+
+    <div data-only="gradient" hidden>
+      <div class="seg" id="type">
+        <button data-v="L" aria-pressed="true">저기압</button>
+        <button data-v="H" aria-pressed="false">고기압</button>
+      </div>
+      <div class="ctl" style="margin-top:12px">
+        <label for="r">중심에서의 거리 <output id="rO">600 km</output></label>
+        <input type="range" id="r" min="100" max="1500" step="20" value="600">
+        <small>거리가 짧을수록 등압선이 많이 휘어 원심력이 커집니다.</small>
+      </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="cp"><span>원심력 대신 구심력(합력)으로 보기</span></label>
+    </div>
+
+    <div class="ctl">
+      <label for="spd">재생 속도 <output id="spdO">4시간/초</output></label>
+      <input type="range" id="spd" min="1" max="12" step="1" value="4">
+    </div>
+
+    <dl class="read" id="readGeo" data-only="geo">
+      <dt>경과 시간</dt><dd id="rT">0시간</dd>
+      <dt>현재 풍속</dt><dd id="rV">0.0 m/s</dd>
+      <dt>이론 지균풍 속도</dt><dd id="rVg">–</dd>
+      <dt>등압선과 이루는 각</dt><dd id="rA">–</dd>
+      <dt>전향 인자 f</dt><dd id="rF">–</dd>
+    </dl>
+    <div data-only="gradient" hidden>
+      <dl class="read">
+        <dt>기압경도력</dt><dd id="gP">–</dd>
+        <dt>전향력</dt><dd id="gC">–</dd>
+        <dt>원심력</dt><dd id="gR">–</dd>
+      </dl>
+      <div class="bars" style="margin-top:12px">
+        <div class="bar"><span>경도풍</span><b id="bV" style="background:var(--ink)"></b><span id="tV">–</span></div>
+        <div class="bar"><span>지균풍</span><b id="bG" style="background:var(--sub)"></b><span id="tG">–</span></div>
+      </div>
+      <p class="note" id="gMsg" style="margin-top:12px"></p>
+    </div>
+  </aside>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="explain" data-only="geo">
+    <div>
+      <h3>지균풍이 만들어지는 과정</h3>
+      <span class="eq">V<sub>g</sub> = (1/ρf) · (ΔP/Δn),  f = 2Ω sin φ</span>
+      <ol>
+        <li>정지한 공기 덩어리는 기압경도력을 받아 저압 쪽으로 움직이기 시작합니다.</li>
+        <li>속도가 생기면 전향력이 운동 방향의 오른쪽(남반구는 왼쪽) 직각으로 작용해 진로가 휩니다.</li>
+        <li>속도가 커질수록 전향력도 커져, 결국 기압경도력과 크기가 같고 방향이 반대가 됩니다.</li>
+        <li>힘이 평형을 이루면 바람은 등압선과 나란히 붑니다. 북반구에서는 저압부를 왼쪽에 둡니다.</li>
+      </ol>
+      <p>마찰력을 넣으면 풍속이 줄어 전향력도 약해집니다. 그래서 바람이 등압선을 비스듬히 가로질러 저압 쪽으로 붑니다. 이 바람이 <b>지상풍</b>이며, 세 힘(기압경도력 = 전향력 + 마찰력의 합력)이 평형을 이룹니다.</p>
+    </div>
+    <div>
+      <h3>탐구 질문</h3>
+      <ol>
+        <li>기압 경도를 그대로 두고 위도를 높이면 지균풍 속도는 어떻게 변할까요? 식으로 설명해 보세요.</li>
+        <li>위도를 5°까지 낮추면 어떤 일이 생기나요? 적도 부근에서도 지균풍 개념을 쓸 수 있을까요?</li>
+        <li>등압선 간격을 절반으로 줄이면 지균풍 속도는 몇 배가 되나요?</li>
+        <li>마찰력이 커질수록 풍속과 등압선과 이루는 각은 각각 어떻게 변하나요? 해양과 육지 위의 지상풍을 비교해 보세요.</li>
+        <li>남반구로 바꾸면 바람의 방향과 저압부의 위치는 어떻게 달라지나요?</li>
+      </ol>
+      <p class="foot">'관성 진동 줄이기'를 끄면 공기 덩어리가 지균풍 주위를 맴돌며 나아갑니다(관성 진동, 주기 약 12시간/sin φ). 실제 대기에서는 이 진동이 여러 과정으로 사라지는데, 이 옵션은 그 효과를 단순하게 흉내 낸 것입니다.</p>
+    </div>
+  </div>
+  <div class="explain" data-only="gradient" hidden>
+    <div>
+      <h3>경도풍: 등압선이 원형일 때</h3>
+      <p>등압선이 휘어 있으면 공기 덩어리가 원운동을 합니다. 이때 원심력까지 포함한 세 힘이 평형을 이루며 등압선과 나란히 부는 바람이 <b>경도풍</b>입니다.</p>
+      <p><b>저기압</b>: 기압경도력(안쪽) = 전향력(바깥쪽) + 원심력(바깥쪽)<br>→ 전향력이 기압경도력보다 작아도 되므로, 같은 기압 경도에서 지균풍보다 <b>느립니다</b>.</p>
+      <p><b>고기압</b>: 전향력(안쪽) = 기압경도력(바깥쪽) + 원심력(바깥쪽)<br>→ 전향력이 기압경도력보다 커야 하므로, 같은 기압 경도에서 지균풍보다 <b>빠릅니다</b>.</p>
+      <p>바람 방향은 북반구 저기압에서 시계 반대 방향, 고기압에서 시계 방향입니다(남반구는 반대).</p>
+    </div>
+    <div>
+      <h3>탐구 질문</h3>
+      <ol>
+        <li>같은 조건에서 저기압과 고기압을 바꿔 보고, 경도풍과 지균풍의 크기를 비교해 보세요.</li>
+        <li>중심에서의 거리를 줄이면 원심력은 어떻게 변하나요? 경도풍과 지균풍의 차이는 커지나요, 작아지나요?</li>
+        <li>거리를 아주 크게 하면 경도풍은 어떤 바람과 비슷해지나요? 그 이유는 무엇일까요?</li>
+        <li>고기압에서 등압선 간격을 좁히거나 중심 가까이 가면 경도풍이 성립하지 않습니다. 고기압 중심 부근의 기압 경도가 완만하고 바람이 약한 까닭과 연결해 보세요.</li>
+      </ol>
+      <p class="foot">한 지점의 기압 경도와 곡률만으로 계산한 모형입니다. 고기압에서 경도풍이 성립하려면 기압경도력 ≤ f²r/4 이어야 합니다.</p>
+    </div>
+  </div>
+  <p class="foot" style="margin-top:20px">계산 가정: 공기 밀도 ρ = 1.2 kg/m³, 등압선 간격 4 hPa, 지구 자전 각속도 Ω = 7.292×10⁻⁵ s⁻¹.</p>
+</section>
+
+<script>
+{
+const OM=7.292e-5,RHO=1.2,DP=400,RAD=Math.PI/180;
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={tab:'geo',lat:37,hemi:1,d:300,k:0,damp:true,spd:4,play:!reduce,type:'L',r:600,cp:false};
+const P={x:0,y:0,u:0,v:0,t:0,trail:[],cx:0,cy:0,lastTrail:0};
+let th=Math.PI*0.3;
+
+const fC=()=>2*OM*Math.sin(S.lat*RAD)*S.hemi;
+const G=()=>DP/(RHO*S.d*1000);
+const steady=()=>{const F=fC(),g=G(),k=S.k*1e-5,den=F*F+k*k;return{u:g*F/den,v:g*k/den}};
+function acc(u,v,ss){const F=fC(),g=G(),k=S.k*1e-5,gm=S.damp?1/(3*3600):0;
+  return[F*v-k*u-gm*(u-ss.u),g-F*u-k*v-gm*(v-ss.v)]}
+function stepGeo(dt){
+  const ss=steady(),u=P.u,v=P.v;
+  const a1=acc(u,v,ss),a2=acc(u+a1[0]*dt/2,v+a1[1]*dt/2,ss),a3=acc(u+a2[0]*dt/2,v+a2[1]*dt/2,ss),a4=acc(u+a3[0]*dt,v+a3[1]*dt,ss);
+  const nu=u+dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]),nv=v+dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]);
+  P.x+=(u+nu)/2*dt;P.y+=(v+nv)/2*dt;P.u=nu;P.v=nv;P.t+=dt;
+  if(P.t-P.lastTrail>=600){P.trail.push([P.x,P.y]);P.lastTrail=P.t;if(P.trail.length>3000)P.trail.shift()}
+}
+function resetGeo(){Object.assign(P,{x:0,y:0,u:0,v:0,t:0,trail:[[0,0]],cx:0,cy:0,lastTrail:0})}
+
+function gradSol(){
+  const fa=Math.abs(fC()),g=G(),R=S.r*1000,Vg=g/fa;
+  if(S.type==='L'){return{V:(-fa*R+Math.sqrt(fa*fa*R*R+4*g*R))/2,Vg,ok:true}}
+  const disc=fa*fa*R*R-4*g*R;
+  if(disc<0)return{V:NaN,Vg,ok:false};
+  return{V:(fa*R-Math.sqrt(disc))/2,Vg,ok:true};
+}
+
+/* canvas */
+const cv=$('cv'),ctx=cv.getContext('2d');let W=600,H=480,DPR=1;
+const ro=new ResizeObserver(()=>{const b=cv.getBoundingClientRect();DPR=window.devicePixelRatio||1;W=Math.max(b.width,1);H=Math.max(b.height,1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR)});
+ro.observe(cv);
+function isDark(){const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+const PAL={light:{bg:'#ffffff',ink:'#15171a',sub:'#5b6168',grid:'#eef0f2',iso:'#15171a',pgf:'#d6281f',cor:'#1f5fd6',cen:'#d97a00',fri:'#6b6f75',trail:'rgba(21,23,26,.35)',L:'#d6281f',H:'#1f5fd6'},
+           dark:{bg:'#111315',ink:'#eceef0',sub:'#a3a9b0',grid:'#1c1f22',iso:'#c9cdd2',pgf:'#ff5247',cor:'#5b93ff',cen:'#ffa630',fri:'#9aa0a6',trail:'rgba(236,238,240,.35)',L:'#ff5247',H:'#5b93ff'}};
+let C=PAL.light;
+const FONT='"Noto Sans KR",system-ui,sans-serif';
+
+function text(s,x,y,col,size=13,weight=700,align='center',base='middle'){
+  ctx.font=`${weight} ${size}px ${FONT}`;ctx.textAlign=align;ctx.textBaseline=base;
+  ctx.lineWidth=4;ctx.strokeStyle=C.bg;ctx.lineJoin='round';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function arrow(x,y,dx,dy,col,label,w=3.5,dash){
+  const L=Math.hypot(dx,dy);if(L<3)return;
+  const ux=dx/L,uy=dy/L,ex=x+dx,ey=y+dy;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
+  ctx.setLineDash(dash?[7,5]:[]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex-ux*10,ey-uy*10);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-ux*14-uy*7,ey-uy*14+ux*7);ctx.lineTo(ex-ux*14+uy*7,ey-uy*14-ux*7);ctx.closePath();ctx.fill();
+  if(label){const lx=ex+ux*14,ly=ey+uy*14;const al=Math.abs(ux)<0.35?'center':(ux>0?'left':'right');text(label,lx,ly,col,13,700,al)}
+}
+function parcel(x,y){ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle=C.ink;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.bg;ctx.stroke()}
+
+function drawGeo(){
+  const mpp=1700e3/H;
+  const tx=P.x+S.hemi*W*0.17*mpp,ty=P.y;
+  P.cx+=(tx-P.cx)*0.1;P.cy+=(ty-P.cy)*0.1;
+  const sx=wx=>W/2+(wx-P.cx)/mpp,sy=wy=>H/2-(wy-P.cy)/mpp;
+  // moving ground grid
+  const gs=250e3;ctx.strokeStyle=C.grid;ctx.lineWidth=1;
+  for(let gx=Math.floor((P.cx-W/2*mpp)/gs)*gs;gx<P.cx+W/2*mpp;gx+=gs){const X=sx(gx);ctx.beginPath();ctx.moveTo(X,0);ctx.lineTo(X,H);ctx.stroke()}
+  // isobars (low to the north)
+  const dm=S.d*1000,n0=Math.floor((P.cy-H/2*mpp)/dm)-1,n1=Math.ceil((P.cy+H/2*mpp)/dm)+1;
+  for(let n=n0;n<=n1;n++){const Y=sy(n*dm);ctx.strokeStyle=C.iso;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(W,Y);ctx.stroke();
+    text(`${1012-4*n} hPa`,10,Y-10,C.sub,12,700,'left')}
+  text('북쪽 · 저압 ↑',W-12,18,C.pgf,13,700,'right');
+  text('남쪽 · 고압 ↓',W-12,H-18,C.H,13,700,'right');
+  // trail
+  if(P.trail.length>1){ctx.strokeStyle=C.trail;ctx.lineWidth=2.5;ctx.setLineDash([2,5]);ctx.beginPath();
+    P.trail.forEach((p,i)=>{const X=sx(p[0]),Y=sy(p[1]);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.lineTo(sx(P.x),sy(P.y));ctx.stroke();ctx.setLineDash([])}
+  const X=sx(P.x),Y=sy(P.y),F=fC(),g=G(),k=S.k*1e-5,fs=80/g;
+  const Vg=g/Math.abs(F),vs=Math.min(95/Vg,6);
+  arrow(X,Y,0,-g*fs,C.pgf,'기압경도력');
+  arrow(X,Y,F*P.v*fs,F*P.u*fs,C.cor,'전향력');
+  if(k>0)arrow(X,Y,-k*P.u*fs,k*P.v*fs,C.fri,'마찰력');
+  arrow(X,Y,P.u*vs,-P.v*vs,C.ink,'바람',5.5);
+  parcel(X,Y);
+}
+
+function drawGrad(sol){
+  const R=S.r*1000,view=Math.max(R*1.5,450e3),mpp=view/(Math.min(W,H)/2-12),cx=W/2,cy=H/2,dm=S.d*1000;
+  const maxD=Math.hypot(W,H)/2*mpp,step=dm/mpp<16?2:1;
+  for(let n=1;n*dm<maxD&&n<80;n++){const rr=n*dm/mpp;ctx.strokeStyle=C.iso;ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(cx,cy,rr,0,Math.PI*2);ctx.stroke();
+    if(n%step===0){const a=-Math.PI*0.72;const p=S.type==='L'?1000+4*n:1024-4*n;text(`${p}`,cx+rr*Math.cos(a),cy+rr*Math.sin(a),C.sub,12,700)}}
+  const isL=S.type==='L';
+  text(isL?'L':'H',cx,cy-6,isL?C.L:C.H,40,900);
+  text(isL?'저기압':'고기압',cx,cy+24,isL?C.L:C.H,13,700);
+  const Rp=R/mpp,sense=(isL?1:-1)*S.hemi; // +1 = counterclockwise
+  ctx.strokeStyle=C.sub;ctx.lineWidth=1.5;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(cx,cy,Rp,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  if(!sol.ok){
+    const er=[Math.cos(th),Math.sin(th)],X=cx+Rp*er[0],Y=cy-Rp*er[1],fs=80/G();
+    arrow(X,Y,er[0]*G()*fs,-er[1]*G()*fs,C.pgf,'기압경derived');
+    parcel(X,Y);
+    ctx.fillStyle=isDark()?'rgba(17,19,21,.82)':'rgba(255,255,255,.85)';const bw=Math.min(W-24,420);ctx.fillRect(cx-bw/2,H-74,bw,56);
+    text('이 조건에서는 경도풍이 성립하지 않습니다',cx,H-54,C.pgf,15,700);
+    text('기압 경도를 줄이거나 중심에서 더 멀리 가 보세요',cx,H-32,C.sub,13,500);
+    return}
+  // flow direction marks
+  for(let i=0;i<6;i++){const a=i*Math.PI/3+0.2,x=cx+Rp*Math.cos(a),y=cy-Rp*Math.sin(a),tx=-Math.sin(a)*sense,ty=-Math.cos(a)*sense;
+    ctx.fillStyle=C.sub;ctx.beginPath();ctx.moveTo(x+tx*8,y+ty*8);ctx.lineTo(x-tx*5-ty*5,y-ty*5+tx*5);ctx.lineTo(x-tx*5+ty*5,y-ty*5-tx*5);ctx.closePath();ctx.fill()}
+  const er=[Math.cos(th),Math.sin(th)],X=cx+Rp*er[0],Y=cy-Rp*er[1];
+  const g=G(),V=sol.V,fa=Math.abs(fC()),cen=V*V/R,cor=fa*V,fs=80/g;
+  const so=(m,col,lab,dash)=>arrow(X,Y,er[0]*m*fs,-er[1]*m*fs,col,lab,3.5,dash);
+  so(isL?-g:g,C.pgf,'기압경도력');
+  so(isL?cor:-cor,C.cor,'전향력');
+  if(S.cp)so(-cen,C.cen,'구심력(합력)');else so(cen,C.cen,'원심력',true);
+  const vs=Math.min(95/sol.Vg,6),tv=[-er[1]*sense,er[0]*sense];
+  arrow(X,Y,tv[0]*V*vs,-tv[1]*V*vs,C.ink,'바람',5.5);
+  parcel(X,Y);
+}
+
+const fmtA=a=>(a*1000).toFixed(2)+' ×10⁻³ m/s²';
+function updateRead(sol){
+  $('badge').textContent=`${S.hemi>0?'북반구':'남반구'} ${S.lat}°${S.hemi>0?'N':'S'}`;
+  if(S.tab==='geo'){
+    const F=fC(),Vg=G()/Math.abs(F),sp=Math.hypot(P.u,P.v);
+    $('rT').textContent=(P.t/3600).toFixed(0)+'시간';
+    $('rV').textContent=sp.toFixed(1)+' m/s';
+    $('rVg').textContent=Vg.toFixed(1)+' m/s';
+    $('rF').textContent=(Math.abs(F)*1e4).toFixed(2)+' ×10⁻⁴ s⁻¹';
+    if(sp<0.3)$('rA').textContent='–';else{const along=P.u*S.hemi,ang=Math.atan2(P.v,along)/RAD;
+      $('rA').textContent=Math.abs(ang)<0.5?'0° (나란함)':`${Math.abs(ang).toFixed(0)}° ${ang>0?'(저압 쪽)':'(고압 쪽)'}`}
+  }else{
+    const fa=Math.abs(fC()),g=G(),R=S.r*1000;
+    $('gP').textContent=fmtA(g);
+    $('tG').textContent=sol.Vg.toFixed(1)+' m/s';
+    if(!sol.ok){$('gC').textContent='–';$('gR').textContent='–';$('tV').textContent='없음';$('bV').style.width='0%';$('bG').style.width='100%';
+      $('gMsg').textContent='고기압에서는 전향력이 기압경도력과 원심력을 모두 감당해야 해서, 기압 경도가 크면 균형을 이룰 수 없습니다.';return}
+    const V=sol.V,mx=Math.max(V,sol.Vg);
+    $('gC').textContent=fmtA(fa*V);$('gR').textContent=fmtA(V*V/R);
+    $('tV').textContent=V.toFixed(1)+' m/s';
+    $('bV').style.width=(V/mx*100).toFixed(1)+'%';$('bG').style.width=(sol.Vg/mx*100).toFixed(1)+'%';
+    const pct=Math.abs(V/sol.Vg-1)*100;
+    $('gMsg').textContent=S.type==='L'?`저기압: 경도풍이 지균풍보다 ${pct.toFixed(0)}% 느립니다. 기압경도력의 일부가 원심력과 평형을 이루는 데 쓰이기 때문입니다.`
+      :`고기압: 경도풍이 지균풍보다 ${pct.toFixed(0)}% 빠릅니다. 전향력이 기압경도력과 원심력을 함께 감당해야 하기 때문입니다.`;
+  }
+}
+
+let last=performance.now();
+function frame(now){
+  const dtR=Math.min((now-last)/1000,0.1);last=now;
+  C=isDark()?PAL.dark:PAL.light;
+  const simDt=S.play?dtR*S.spd*3600:0;
+  let sol=null;
+  if(S.tab==='geo'){let rem=simDt;while(rem>0){const d=Math.min(120,rem);stepGeo(d);rem-=d}}
+  else{sol=gradSol();if(sol.ok){const sense=(S.type==='L'?1:-1)*S.hemi;th+=sense*sol.V/(S.r*1000)*simDt}}
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  S.tab==='geo'?drawGeo():drawGrad(sol);
+  updateRead(sol);
+  requestAnimationFrame(frame);
+}
+
+/* controls */
+function setTab(t,push){S.tab=t;
+  document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  document.querySelectorAll('[data-only]').forEach(el=>el.hidden=el.dataset.only!==t);
+  if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}}
+document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab,true)));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='geo'||h==='gradient')setTab(h)});
+function seg(id,key,conv){const box=$(id);box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=conv(b.dataset.v);
+  box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(key==='hemi')resetGeo()})}
+seg('hemi','hemi',Number);seg('type','type',String);
+function range(id,key,fmt){const el=$(id),o=$(id+'O');const up=()=>{S[key]=Number(el.value);o.textContent=fmt(S[key])};el.addEventListener('input',up);up()}
+range('lat','lat',v=>v+'°');range('d','d',v=>v+' km');range('r','r',v=>v+' km');range('spd','spd',v=>v+'시간/초');
+range('k','k',v=>v===0?'0 (없음)':(v/10).toFixed(1)+' ×10⁻⁴ s⁻¹');
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{$('k').value=b.dataset.k;$('k').dispatchEvent(new Event('input'));resetGeo()}));
+$('damp').addEventListener('change',e=>{S.damp=e.target.checked});
+$('cp').addEventListener('change',e=>{S.cp=e.target.checked;$('lgCen').textContent=S.cp?'구심력(합력)':'원심력'});
+const playBtn=$('play');const syncPlay=()=>playBtn.textContent=S.play?'일시정지':'재생';
+playBtn.addEventListener('click',()=>{S.play=!S.play;syncPlay()});
+$('reset').addEventListener('click',()=>{resetGeo();th=Math.PI*0.3;S.play=true;syncPlay()});
+syncPlay();resetGeo();
+const h0=location.hash.slice(1);setTab(h0==='gradient'?'gradient':'geo');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

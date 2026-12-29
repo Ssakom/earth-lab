@@ -1,0 +1,36 @@
+/* 과목과 실험 목록. 이 파일만 고치면 첫 화면이 바뀝니다.
+   - 실험을 다른 과목으로 옮기기: 그 실험의 subjects 값을 바꿉니다. 여러 과목을 적으면 양쪽에 모두 보입니다.
+   - 실험 추가: sims/새이름/ 폴더에 index.html과 thumb.svg를 넣고, EXPERIMENTS에 한 묶음을 추가합니다.
+   - id는 주소(#coriolis)로 쓰입니다. 나중에 보고서 기록을 구분하는 이름도 되므로 한번 공개하면 바꾸지 마세요. */
+
+const SUBJECTS = [
+  { id: 'planetary', name: '행성우주과학', grade: '3학년 선택' },
+  { id: 'earth-system', name: '지구시스템과학', grade: '2학년 선택' },
+  { id: 'earth', name: '지구과학', grade: '2학년 선택' },
+  { id: 'science2', name: '통합과학2', grade: '1학년 공통' },
+  { id: 'science1', name: '통합과학1', grade: '1학년 공통' }
+];
+
+const EXPERIMENTS = [
+  {
+    id: 'coriolis',
+    title: '회전원판과 전향 효과',
+    subjects: ['earth-system'],
+    question: '도는 판 위에서 굴린 쇠구슬은 어떤 자국을 남길까?',
+    controls: ['회전 방향', '회전 속도', '구슬 속도']
+  },
+  {
+    id: 'foucault',
+    title: '위도별 푸코 진자',
+    subjects: ['earth-system'],
+    question: '서울과 북극에서 진자의 진동면은 얼마나 다르게 돌까?',
+    controls: ['위도', '시간 빠르기']
+  },
+  {
+    id: 'wind',
+    title: '지균풍과 경도풍',
+    subjects: ['earth-system'],
+    question: '힘이 평형을 이루면 바람은 어느 쪽으로 불까?',
+    controls: ['위도', '등압선 간격', '마찰력', '고기압·저기압']
+  }
+];
