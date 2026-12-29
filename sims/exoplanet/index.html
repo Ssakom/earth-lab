@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>외계 행성 찾기 시뮬레이션</title>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#17133b;--sub:#565273;--line:#d5d3e2;--soft:#f1f0f7;--mark:#c2410c;--sky:#17133b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:24px;line-height:1.2;font-weight:900;margin:0}
+h2{font-size:17px;line-height:1.3;font-weight:900;margin:0}
+p{margin:0}
+.tabs{display:flex;gap:8px;margin:12px 0 16px}
+button{font:inherit;color:inherit;cursor:pointer}
+.tabs button,.opts button,.btn{font-weight:700;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:6px;background:#fff}
+.tabs button[aria-pressed=true],.opts button[aria-pressed=true],.btn.main{background:var(--ink);color:#fff}
+:is(button,input,summary,canvas):focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:20px;align-items:start}
+.stage{display:grid;gap:14px}
+.sky{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:2px;border-radius:8px;overflow:hidden}
+.sky.one{grid-template-columns:minmax(0,1fr)}
+.sky figure{margin:0;position:relative;background:var(--sky)}
+.sky canvas{display:block;width:100%;height:210px}
+.sky figcaption{position:absolute;left:12px;top:9px;color:#fff;font-size:14px;font-weight:700}
+#ff{position:absolute;right:12px;top:9px;color:#ffd98a;font-size:14px;font-weight:700}
+.plot h2 span{font-weight:500;font-size:14px;color:var(--sub);margin-left:6px}
+.plot canvas{display:block;width:100%;height:200px;margin-top:4px}
+#all{height:140px}
+.tip{min-height:21px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.side{display:grid;gap:16px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.ctl output{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl small{display:block;font-size:13.5px;line-height:1.4;color:var(--sub)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--mark)}
+.opts{display:flex;gap:6px}
+.opts button{flex:1;padding:0 4px}
+.row{display:flex;gap:8px}.row .btn{flex:1;padding:0 8px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font-size:15px}
+dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.ans{display:flex;gap:8px;margin-top:6px}
+.ans input{flex:1;width:100%;font:inherit;color:inherit;border:1.5px solid #77738f;border-radius:6px;padding:0 12px;min-height:44px}
+#msg{font-size:15px;font-weight:700;min-height:24px;margin-top:8px}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary::before{content:"+";width:1.2em;font-weight:900}details[open]>summary::before{content:"−"}
+details ul{margin:0 0 10px;padding-left:1.2em}details li{margin-bottom:5px;max-width:68ch}
+.more{margin-top:22px;font-size:15px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr);gap:14px}.stage{display:contents}.lab .side{order:1}.lab #allBox{order:2}.sky canvas{height:150px}#zoom{height:170px}.tabs button{flex:1;padding:0 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>외계 행성 찾기</h1>
+  <div class="tabs">
+    <button type="button" data-tab="lab" aria-pressed="true">조건 바꾸기</button>
+    <button type="button" data-tab="find" aria-pressed="false">숨은 행성 찾기</button>
+  </div>
+  <div class="grid lab" id="grid">
+    <div class="stage">
+      <div class="sky" id="sky">
+        <figure><canvas id="front"></canvas><figcaption id="frontCap"></figcaption><span id="ff" hidden>빨리 감기</span></figure>
+        <figure id="sideFig"><canvas id="orbit"></canvas><figcaption>옆에서 본 궤도</figcaption></figure>
+      </div>
+      <div class="plot">
+        <h2>식이 일어날 때의 밝기<span id="zoomSub"></span></h2>
+        <canvas id="zoom" role="img"></canvas>
+        <p class="tip" id="tip"></p>
+      </div>
+      <div class="plot" id="allBox">
+        <h2>오랫동안 관측한 밝기<span id="allSub"></span></h2>
+        <canvas id="all" role="img"></canvas>
+      </div>
+    </div>
+
+    <div class="side" data-only="lab">
+      <div class="ctl"><label for="rp">행성 반지름 <output id="rpO"></output></label>
+        <input type="range" id="rp" min="1" max="15" step="0.5" value="11">
+        <div class="opts" id="pre"><button type="button" data-v="1">지구</button><button type="button" data-v="4">해왕성</button><button type="button" data-v="11">목성</button></div></div>
+      <div class="ctl"><label for="rs">별 반지름 <output id="rsO"></output></label>
+        <input type="range" id="rs" min="0.2" max="2" step="0.1" value="1"></div>
+      <div class="ctl"><label for="per">공전 주기 <output id="perO"></output></label>
+        <input type="range" id="per" min="1" max="30" step="1" value="4"></div>
+      <div class="ctl"><label for="inc">궤도 기울기 <output id="incO"></output></label>
+        <input type="range" id="inc" min="80" max="90" step="0.1" value="90">
+        <small>90°이면 우리가 궤도를 정확히 옆에서 봅니다.</small></div>
+      <dl>
+        <dt>밝기 감소율</dt><dd id="oDepth"></dd>
+        <dt>식 지속 시간</dt><dd id="oDur"></dd>
+        <dt>궤도 반지름</dt><dd id="oA"></dd>
+      </dl>
+      <div class="row"><button type="button" class="btn main" data-play>멈추기</button><button type="button" class="btn" id="ghost" aria-pressed="false">비교선 남기기</button></div>
+    </div>
+
+    <div class="side" data-only="find" hidden>
+      <div class="opts" id="stars"><button type="button" data-v="0" aria-pressed="true">별 A</button><button type="button" data-v="1" aria-pressed="false">별 B</button><button type="button" data-v="2" aria-pressed="false">별 C</button></div>
+      <p>이 별의 반지름은 태양의 <b id="starR"></b>배입니다. 그래프를 재서 행성의 크기를 알아내 보세요.</p>
+      <div class="ctl"><label for="lev">① 가장 어두운 곳에 선 맞추기</label>
+        <input type="range" id="lev" min="0" max="1000" step="1" value="300">
+        <small>밝기 감소율 <b id="levO"></b></small></div>
+      <div class="ctl"><label for="m1">② 이웃한 두 식에 선 맞추기</label>
+        <input type="range" id="m1" min="0" max="2000" step="1" value="700" aria-label="첫째 선">
+        <input type="range" id="m2" min="0" max="2000" step="1" value="1200" aria-label="둘째 선">
+        <small>두 선 사이 <b id="gapO"></b></small></div>
+      <form id="check" novalidate><label for="guess" style="font-weight:700;font-size:15px">③ 행성 반지름은 지구의 몇 배?</label>
+        <div class="ans"><input id="guess" inputmode="decimal" autocomplete="off"><button class="btn main">확인</button></div>
+        <p id="msg" role="status"></p></form>
+      <button type="button" class="btn" data-play>멈추기</button>
+    </div>
+  </div>
+
+  <div class="more">
+    <details><summary>계산에 필요한 것</summary><ul>
+      <li>원의 넓이는 반지름의 제곱에 비례합니다.</li>
+      <li>태양 반지름은 지구 반지름의 109배입니다.</li>
+      <li>1%는 0.01입니다.</li></ul></details>
+    <details><summary>이 모형이 실제와 다른 점</summary><ul>
+      <li>별의 모든 곳이 똑같이 밝다고 보았습니다. 실제 별은 가장자리가 더 어두워서 그래프의 바닥이 둥글게 휩니다.</li>
+      <li>궤도는 원으로 보았고, 별의 질량은 반지름에 맞추어 정했습니다(질량 = 반지름의 1.25제곱, 태양 = 1).</li>
+      <li>별과 행성의 크기 비율은 실제와 같습니다. 화면에서 점보다 작아지는 행성만 점으로 나타냅니다.</li>
+      <li>"숨은 행성 찾기"의 그래프는 실제로 발견된 행성의 크기와 주기로 계산하고 오차를 섞어 만든 모의 자료입니다. 망원경으로 관측한 원자료가 아닙니다.</li></ul></details>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id),RAD=Math.PI/180,RE=109,AU=215.03;   // 태양 반지름 = 지구 109배, 1 AU = 태양 반지름 215배
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK='#17133b',SUB='#565273',GRID='#e4e2ee',GHOST='#9b97b3',MARK='#c2410c';
+// 값: TEPCat, NASA Exoplanet Archive. zoom은 확대 그래프의 폭(식 중심에서 몇 시간), 별 C의 기울기는 임의로 정한 값
+const TARGETS=[
+  {name:'별 A',real:'HD 209458 b',rs:1.162,rp:15.47,per:3.5247,a:.04747,inc:86.71,win:16,zoom:3,noise:5e-4,t0:1.31,say:'목성보다 큰 행성이 별 바로 곁을 돌고 있어요.'},
+  {name:'별 B',real:'TRAPPIST-1 e',rs:.1192,rp:.920,per:6.101,a:.02925,inc:89.793,win:28,zoom:1.5,noise:4e-4,t0:2.24,say:'지구와 크기가 비슷한 행성이에요. 별이 아주 작아서 작은 행성도 잘 드러나요.'},
+  {name:'별 C',real:'Kepler-186 f',rs:.52,rp:1.17,per:129.94,a:.432,inc:89.9,win:420,zoom:6,noise:7e-5,t0:51.7,say:'지구와 크기가 비슷한 행성이 129.9일에 한 번 별을 돌아요.'}];
+const S={tab:'lab',rp:11,rs:1,per:4,inc:90,play:!reduce,ghost:null,star:0,t:0,n:0};
+const user=TARGETS.map(()=>({lev:300,m1:700,m2:1200,guess:'',ok:false,msg:''}));
+
+/* ---------- 계산 ---------- */
+/* 밝기가 고른 원반(반지름 1)을 반지름 k인 원이 중심 거리 d에서 가린 넓이의 비율 */
+function blocked(k,d){
+  if(d>=1+k)return 0;
+  if(d<=Math.abs(1-k))return k>=1?1:k*k;
+  const a=Math.acos((d*d+k*k-1)/(2*d*k)),b=Math.acos((d*d+1-k*k)/(2*d));
+  return (k*k*(a-Math.sin(a)*Math.cos(a))+b-Math.sin(b)*Math.cos(b))/Math.PI;
+}
+function model(o){
+  const k=o.rp/(o.rs*RE),a=(o.a||Math.cbrt(o.rs**1.25*(o.per/365.25)**2)),ar=a*AU/o.rs,ci=Math.cos(o.inc*RAD),b=ar*ci;
+  const pos=h=>{const f=2*Math.PI*h/(o.per*24);return{x:ar*Math.sin(f),y:b*Math.cos(f),z:Math.cos(f)}};      // h: 식 중심부터의 시간, 단위 별 반지름
+  const flux=h=>{const p=pos(h);return p.z<=0?1:1-blocked(k,Math.hypot(p.x,p.y))};
+  const q=(1+k)**2-b*b;
+  const dur=q<=0?0:o.per*24/Math.PI*Math.asin(Math.min(1,Math.sqrt(q)/(ar*Math.sin(o.inc*RAD))));
+  return{...o,k,a,ar,b,pos,flux,depth:1-flux(0),dur};
+}
+const pct=d=>{const p=d*100;return p===0?'0':p<.1?p.toFixed(4):p<1?p.toFixed(3):p.toFixed(2)};
+let seed=1;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+TARGETS.forEach((T,i)=>{
+  seed=77+i*991;const m=T.m=model(T);T.zp=[];T.ap=[];
+  for(let j=0;j<=180;j++){const h=-T.zoom+2*T.zoom*j/180;T.zp.push([h,m.flux(h)+gauss()*T.noise])}
+  const N=Math.max(2400,Math.round(T.win*18));   // 별 C는 식이 짧아 더 촘촘히
+  for(let j=0;j<=N;j++){const t=T.win*j/N,c=Math.round((t-T.t0)/T.per);T.ap.push([t,m.flux((t-T.t0-c*T.per)*24)+gauss()*T.noise])}
+});
+const cur=()=>S.tab==='lab'?model(S):TARGETS[S.star].m;
+const win=()=>S.tab==='lab'?{win:40,zoom:6,t0:Math.min(S.per*.5,8)}:TARGETS[S.star];
+
+/* ---------- 그리기 ---------- */
+const cvs={};
+for(const id of ['front','orbit','zoom','all']){const c=$(id),o=cvs[id]={c,x:c.getContext('2d'),w:1,h:1};
+  new ResizeObserver(()=>{const b=c.getBoundingClientRect(),d=devicePixelRatio||1;if(!b.width)return;o.w=b.width;o.h=b.height;c.width=Math.round(b.width*d);c.height=Math.round(b.height*d);o.x.setTransform(d,0,0,d,0,0);dirty=true}).observe(c)}
+let dirty=true,hover=null;
+const FONT=(s,w=500)=>`${w} ${s}px "Gothic A1","Malgun Gothic",sans-serif`;
+const starCol=r=>r<.4?'#ff9a6b':r<.75?'#ffbf7d':r<1.15?'#ffe9b0':r<1.6?'#fff8e4':'#e6eeff';
+function disc(x,X,Y,r,c){x.fillStyle=c;x.beginPath();x.arc(X,Y,r,0,7);x.fill()}
+const STARS=Array.from({length:46},(_,i)=>{seed=500+i*37;return[rnd(),rnd(),.5+rnd()*.8]});
+
+function drawFront(m){
+  const {x,w,h}=cvs.front;x.clearRect(0,0,w,h);
+  STARS.forEach(s=>disc(x,s[0]*w,s[1]*h,s[2],'rgba(255,255,255,.55)'));
+  const cx=w/2,cy=h/2+8;
+  if(S.tab==='find'){disc(x,cx,cy,9,'rgba(255,255,255,.12)');disc(x,cx,cy,4,starCol(m.rs));return}
+  const u=(h/2-24)/2,p=m.pos(S.t),R=m.rs*u,pr=Math.max(m.k*R,1.1),X=cx+p.x*R,Y=cy+p.y*R;
+  const planet=()=>disc(x,X,Y,pr,p.z>0?'#5b78b8':'#8fa6d8');
+  if(p.z<=0)planet();
+  disc(x,cx,cy,R,starCol(m.rs));
+  if(p.z>0){x.save();planet();x.globalCompositeOperation='source-atop';x.beginPath();x.arc(cx,cy,R,0,7);x.clip();disc(x,X,Y,pr,'#2a2350');x.restore()}
+}
+function drawOrbit(m){
+  const {x,w,h}=cvs.orbit;x.clearRect(0,0,w,h);
+  const cx=w*.42,cy=h/2+6,L=Math.min(w*.36,h/2-34),u=L/m.ar,R=Math.max(m.rs?u:0,1.8),t=(90-m.inc)*RAD;
+  x.fillStyle='rgba(255,233,176,.2)';x.fillRect(cx,cy-R,w-cx,2*R);
+  x.strokeStyle='#a9a3d6';x.lineWidth=2;x.beginPath();x.moveTo(cx-L*Math.cos(t),cy-L*Math.sin(t));x.lineTo(cx+L*Math.cos(t),cy+L*Math.sin(t));x.stroke();
+  const f=2*Math.PI*S.t/(m.per*24),q=L*Math.cos(f);
+  const pl=()=>disc(x,cx+q*Math.cos(t),cy+q*Math.sin(t),4,'#fff');
+  pl();disc(x,cx,cy,R,starCol(m.rs));if(Math.abs(q)>R)pl();
+  x.fillStyle='#fff';x.font=FONT(13,700);x.textAlign='right';x.fillText('지구 쪽 →',w-10,cy-Math.max(R,4)-8);
+}
+/* 세로축 최댓값을 정해진 단계로만 바꿔, 같은 단계 안에서는 깊이 차이가 그대로 보이게 합니다. */
+const STEPS=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100];
+const range=p=>STEPS.find(s=>s>=p*1.12)||100;
+function axes(o,x0,x1,top,rng,xt,xl,yt){
+  const {x,w,h}=o;x.clearRect(0,0,w,h);
+  const dg=Math.max(0,Math.ceil(-Math.log10(rng/yt)-1e-9)+(String(rng/yt).replace(/[0.]/g,'').length>1?1:0)),P={l:dg>2?72:62,r:24,t:10,b:30};
+  const X=v=>P.l+(v-x0)/(x1-x0)*(w-P.l-P.r),Y=v=>P.t+(top-v)/(top+rng)*(h-P.t-P.b);   // v: 밝기 변화 %, 0이 평소
+  x.font=FONT(13);x.textBaseline='middle';x.textAlign='right';x.lineWidth=1;
+  for(let i=0;i<=yt;i++){const v=-rng*i/yt;x.strokeStyle=GRID;x.beginPath();x.moveTo(P.l,Y(v));x.lineTo(w-P.r,Y(v));x.stroke();x.fillStyle=SUB;x.fillText((100+v).toFixed(dg)+'%',P.l-6,Y(v))}
+  x.textAlign='center';x.textBaseline='alphabetic';
+  xt.forEach(v=>{x.fillStyle=SUB;x.fillText(xl(v),X(v),h-10)});
+  return{x,X,Y,P,w,h};
+}
+function line(g,pts,c,lw=2){g.x.strokeStyle=c;g.x.lineWidth=lw;g.x.lineJoin='round';g.x.beginPath();pts.forEach((p,i)=>{i?g.x.lineTo(g.X(p[0]),g.Y(p[1])):g.x.moveTo(g.X(p[0]),g.Y(p[1]))});g.x.stroke()}
+function vline(g,v,c,lw=1.5,dash){g.x.strokeStyle=c;g.x.lineWidth=lw;g.x.setLineDash(dash||[]);g.x.beginPath();g.x.moveTo(g.X(v),g.P.t);g.x.lineTo(g.X(v),g.h-g.P.b);g.x.stroke();g.x.setLineDash([])}
+let gz,ga;
+const topOf=T=>T.noise*100*5;
+const levPct=()=>{const T=TARGETS[S.star],r=range((T.m.depth+T.noise*3)*100);return r*user[S.star].lev/1000};
+function drawPlots(m){
+  const W=win(),lab=S.tab==='lab',T=TARGETS[S.star];
+  const rng=lab?range(Math.max(m.depth,S.ghost?S.ghost.depth:0)*100||.5):range((m.depth+T.noise*3)*100),top=lab?rng*.08:Math.max(topOf(T),rng*.08);
+  const z=W.zoom,s=z/3;
+  gz=axes(cvs.zoom,-z,z,top,rng,[-3,-2,-1,0,1,2,3].map(i=>i*s),v=>v===0?'0시간':(v>0?'+':'−')+Math.abs(v),4);
+  const curve=q=>{const a=[];for(let i=0;i<=600;i++){const t=-z+2*z*i/600;a.push([t,(q.flux(t)-1)*100])}return a};
+  if(lab){if(S.ghost)line(gz,curve(S.ghost),GHOST,2);line(gz,curve(m),INK,2.5)}
+  else T.zp.forEach(p=>disc(gz.x,gz.X(p[0]),gz.Y((p[1]-1)*100),2,INK));
+  if(Math.abs(S.t)<=z){vline(gz,S.t,GHOST,1);if(lab)disc(gz.x,gz.X(S.t),gz.Y((m.flux(S.t)-1)*100),5,MARK)}
+  if(!lab){const y=gz.Y(-levPct());gz.x.strokeStyle=MARK;gz.x.lineWidth=2;gz.x.beginPath();gz.x.moveTo(gz.P.l,y);gz.x.lineTo(gz.w-gz.P.r,y);gz.x.stroke()}
+  if(hover!=null)vline(gz,hover,SUB,1,[4,4]);
+
+  const st=lab?10:{16:4,28:7,420:100}[W.win],xs=[];for(let v=0;v<=W.win;v+=st)xs.push(v);
+  ga=axes(cvs.all,0,W.win,top,rng,xs,v=>v+'일',2);
+  if(lab){const pts=[[0,0]];
+    for(let n=0,c;(c=W.t0+n*S.per)<W.win+1;n++){if(!m.dur)continue;const hw=m.dur/2;for(let i=0;i<=24;i++){const t=-hw+2*hw*i/24,d=c+t/24;if(d>=0&&d<=W.win)pts.push([d,(m.flux(t)-1)*100])}}
+    pts.push([W.win,0]);line(ga,pts,INK,1.5)}
+  else{ga.x.globalAlpha=.75;ga.x.fillStyle=INK;T.ap.forEach(p=>ga.x.fillRect(ga.X(p[0])-1,ga.Y((p[1]-1)*100)-1,2,2));ga.x.globalAlpha=1;
+    const u=user[S.star];vline(ga,u.m1/2000*W.win,MARK,2);vline(ga,u.m2/2000*W.win,MARK,2)}
+  const abs=W.t0+S.n*m.per+S.t/24;if(abs>=0&&abs<=W.win)vline(ga,abs,GHOST,1);
+}
+
+/* ---------- 화면 글자 ---------- */
+function sync(){
+  const m=cur(),lab=S.tab==='lab',W=win();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));
+  document.querySelectorAll('[data-only]').forEach(e=>e.hidden=e.dataset.only!==S.tab);
+  $('sideFig').hidden=!lab;$('grid').classList.toggle('lab',lab);$('sky').classList.toggle('one',!lab);
+  $('frontCap').textContent=lab?'지구에서 본 별과 행성':'망원경으로 본 '+TARGETS[S.star].name+'. 별이 점으로만 보여요.';
+  $('zoomSub').textContent=lab?(S.ghost?'회색은 비교선':''):'여러 번의 식을 겹친 모의 자료';
+  $('allSub').textContent=W.win+'일 동안';
+  document.querySelectorAll('[data-play]').forEach(b=>b.textContent=S.play?'멈추기':'움직이기');
+  if(lab){
+    $('rpO').textContent='지구의 '+S.rp+'배';$('rsO').textContent='태양의 '+S.rs+'배';$('perO').textContent=S.per+'일';$('incO').textContent=S.inc.toFixed(1)+'°';
+    $('oDepth').textContent=m.depth?pct(m.depth)+'%':'0% (식 없음)';$('oDur').textContent=m.dur?m.dur.toFixed(1)+'시간':'–';$('oA').textContent=m.a.toFixed(3)+' AU';
+    $('pre').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.rp));
+    $('ghost').textContent=S.ghost?'비교선 지우기':'비교선 남기기';$('ghost').setAttribute('aria-pressed',!!S.ghost);
+    $('zoom').setAttribute('aria-label',`식 전후 밝기 그래프. 밝기 감소율 ${pct(m.depth)}%, 지속 시간 ${m.dur.toFixed(1)}시간`);
+    $('all').setAttribute('aria-label',`40일 동안의 밝기 그래프. ${m.dur?S.per+'일마다 식이 일어남':'식이 일어나지 않음'}`);
+  }else{
+    const u=user[S.star];$('starR').textContent=TARGETS[S.star].rs;
+    $('stars').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.star));
+    ['lev','m1','m2'].forEach(k=>$(k).value=u[k]);if($('guess').value!==u.guess)$('guess').value=u.guess;
+    $('levO').textContent=levPct().toFixed(levPct()<.1?4:3)+'%';$('gapO').textContent=gap().toFixed(1)+'일';$('msg').textContent=u.msg;
+    $('zoom').setAttribute('aria-label','식 전후 밝기를 나타낸 점그래프');$('all').setAttribute('aria-label',W.win+'일 동안의 밝기를 나타낸 점그래프');
+  }
+  dirty=true;
+}
+const gap=()=>{const u=user[S.star];return Math.abs(u.m1-u.m2)/2000*TARGETS[S.star].win};
+function tip(){
+  const el=$('tip');if(hover==null){el.textContent=S.tab==='lab'?'그래프를 짚으면 그때의 밝기를 읽을 수 있어요.':'그래프를 위아래로 끌어도 선이 움직여요.';return}
+  const f=S.tab==='lab'?cur().flux(hover):TARGETS[S.star].zp.reduce((a,b)=>Math.abs(b[0]-hover)<Math.abs(a[0]-hover)?b:a)[1];
+  el.textContent=`식 중심에서 ${hover>=0?'+':'−'}${Math.abs(hover).toFixed(1)}시간, 밝기 ${(f*100).toFixed(3)}%`;
+}
+
+/* ---------- 조작 ---------- */
+function restart(){S.t=reduce?0:-win().zoom;S.n=0;hover=null;tip();sync()}
+for(const k of ['rp','rs','per','inc'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;if(k==='per'){S.n=0;S.t=Math.min(S.t,S.per*12)}sync()});
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.rp=+b.dataset.v;$('rp').value=S.rp;sync()}});
+$('ghost').addEventListener('click',()=>{S.ghost=S.ghost?null:model({rp:S.rp,rs:S.rs,per:S.per,inc:S.inc});sync()});
+document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{S.play=!S.play;sync()}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{S.tab=b.dataset.tab;restart()}));
+$('stars').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.star=+b.dataset.v;restart()}});
+const stale=()=>{const u=user[S.star];u.ok=false;u.msg=''};
+for(const k of ['lev','m1','m2'])$(k).addEventListener('input',e=>{user[S.star][k]=+e.target.value;stale();sync()});
+$('guess').addEventListener('input',e=>{user[S.star].guess=e.target.value;stale();$('msg').textContent=''});
+$('check').addEventListener('submit',e=>{e.preventDefault();
+  const T=TARGETS[S.star],u=user[S.star],v=parseFloat(u.guess.replace(',','.')),mine=T.rs*RE*Math.sqrt(levPct()/100);
+  u.ok=false;
+  if(!(v>0))u.msg='계산한 값을 숫자로 써 주세요.';
+  else if(Math.abs(levPct()/100/T.m.depth-1)>.12)u.msg='①의 선이 가장 어두운 곳의 점들 한가운데를 지나는지 다시 보세요.';
+  else if(Math.abs(gap()/T.per-1)>.03)u.msg='②의 두 선이 바로 이웃한 두 식에 놓였는지 다시 보세요.';
+  else if(Math.abs(v/mine-1)>.06)u.msg='선은 잘 맞췄어요. 계산을 다시 해 보세요. 아래 "계산에 필요한 것"을 참고하세요.';
+  else{u.ok=true;u.msg=`찾았어요! 이 자료의 바탕은 실제 행성 ${T.real}이고, 알려진 반지름은 지구의 ${T.rp.toFixed(T.rp>10?1:2)}배예요. ${T.say}`}
+  sync();
+});
+/* 그래프 짚기: 값 읽기, 행성 찾기에서는 선 끌기 */
+const zc=$('zoom'),ac=$('all');
+function onZoom(e){const b=zc.getBoundingClientRect(),z=win().zoom,h=-z+(e.clientX-b.left-gz.P.l)/(gz.w-gz.P.l-gz.P.r)*2*z;hover=Math.abs(h)<=z?h:null;
+  if(S.tab==='find'&&e.buttons){const T=TARGETS[S.star],r=range((T.m.depth+T.noise*3)*100),y0=gz.Y(0),y1=gz.Y(-r);user[S.star].lev=Math.round(Math.max(0,Math.min(1,(e.clientY-b.top-y0)/(y1-y0)))*1000);stale();sync()}
+  tip();dirty=true}
+zc.addEventListener('pointerdown',e=>{if(S.tab==='find')zc.setPointerCapture(e.pointerId);onZoom(e)});zc.addEventListener('pointermove',onZoom);
+zc.addEventListener('pointerleave',()=>{hover=null;tip();dirty=true});
+let grab=null;
+function onAll(e){if(S.tab!=='find'||!grab)return;const b=ac.getBoundingClientRect(),v=(e.clientX-b.left-ga.P.l)/(ga.w-ga.P.l-ga.P.r)*2000;user[S.star][grab]=Math.round(Math.max(0,Math.min(2000,v)));stale();sync()}
+ac.addEventListener('pointerdown',e=>{if(S.tab!=='find')return;const b=ac.getBoundingClientRect(),v=(e.clientX-b.left-ga.P.l)/(ga.w-ga.P.l-ga.P.r)*2000,u=user[S.star];grab=Math.abs(v-u.m1)<=Math.abs(v-u.m2)?'m1':'m2';ac.setPointerCapture(e.pointerId);onAll(e)});
+ac.addEventListener('pointermove',onAll);for(const t of ['pointerup','pointercancel'])ac.addEventListener(t,()=>grab=null);
+new MutationObserver(()=>{const f=S.tab==='find';zc.style.touchAction=f?'none':'pan-y';ac.style.touchAction=f?'pan-y':'auto'}).observe($('sky'),{attributes:true});
+
+/* ---------- 시간 ---------- 식 전후는 천천히, 나머지 궤도는 빨리 감습니다. */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;const m=cur(),W=win(),P=m.per*24,z=Math.min(W.zoom,P/2);
+  if(S.play){
+    const slow=S.t<z;S.t+=dt*(slow?z/3:Math.max((P-2*z)/2.5,z/3));
+    if(slow&&S.t>=z&&P>2*z)S.t=z;
+    if(S.t>=P-z){S.t=-z;S.n=W.t0+(S.n+1)*m.per<=W.win?S.n+1:0}
+    dirty=true;
+  }
+  $('ff').hidden=!(S.play&&S.t>=z&&P>2*z);
+  if(dirty&&cvs.front.h>1&&cvs.zoom.h>1&&cvs.all.h>1){dirty=false;drawFront(m);if(S.tab==='lab'&&cvs.orbit.h>1)drawOrbit(m);drawPlots(m)}
+  requestAnimationFrame(frame);
+}
+
+/* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. */
+function report(){
+  if(S.tab==='lab'){const m=cur();return{values:{kind:'조건 실험',rs:S.rs,rp:S.rp,per:S.per,inc:S.inc.toFixed(1),depth:pct(m.depth),dur:m.dur.toFixed(1)}}}
+  const T=TARGETS[S.star],u=user[S.star];
+  if(!u.ok)return{note:T.name+'의 행성 크기를 구해 "확인"을 통과하면 기록할 수 있어요.'};
+  return{values:{kind:T.name,rs:T.rs,rp:parseFloat(u.guess.replace(',','.')),per:gap().toFixed(1),inc:null,depth:pct(levPct()/100),dur:null}};
+}
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,values:null,...report()},'*'),250);
+restart();document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

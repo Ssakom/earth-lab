@@ -32,5 +32,12 @@ const EXPERIMENTS = [
     subjects: ['earth-system'],
     question: '힘이 평형을 이루면 바람은 어느 쪽으로 불까?',
     controls: ['위도', '등압선 간격', '마찰력', '고기압·저기압']
+  },
+  {
+    id: 'exoplanet',
+    title: '외계 행성 찾기',
+    subjects: ['planetary'],
+    question: '점으로만 보이는 별에서 행성을 어떻게 찾아낼까?',
+    controls: ['행성 반지름', '별 반지름', '공전 주기', '궤도 기울기']
   }
 ];
