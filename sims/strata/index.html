@@ -79,7 +79,7 @@ ol{list-style:none;margin:0;padding:0}
     <div class="stage"><canvas class="sec" id="cMake" role="img"></canvas><p class="key" data-key></p></div>
     <div class="side">
       <div><p class="cap">사건 더하기</p><div class="add" id="add">
-        <button type="button" class="btn main" data-t="dep">퇴적</button><button type="button" class="btn" data-t="ero">융기와 침식</button><button type="button" class="btn" data-t="int">마그마 관입</button><button type="button" class="btn" data-t="tilt">기울어짐</button><button type="button" class="btn" data-t="fault">단층</button></div></div>
+        <button type="button" class="btn main" data-t="dep">퇴적</button><button type="button" class="btn" data-t="ero">융기와 침식</button><button type="button" class="btn" data-t="int">마그마 관입</button><button type="button" class="btn" data-t="tilt">기울어짐</button><button type="button" class="btn" data-t="fold">습곡</button><button type="button" class="btn" data-t="fault">정단층</button><button type="button" class="btn" data-t="fault" data-rev="1">역단층</button></div></div>
       <p class="msg" id="mMsg" role="status"></p>
       <div><p class="cap">일어난 순서</p><ol class="ev" id="ev"></ol></div>
       <button type="button" class="btn" id="mReset">처음 상태로</button>
@@ -109,9 +109,9 @@ ol{list-style:none;margin:0;padding:0}
   </div>
 
   <div class="more"><details><summary>이 모형이 실제와 다른 점</summary><ul>
-    <li>지층의 두께, 기울어지는 각도, 침식되는 깊이를 일정하게 정했습니다. 실제로는 곳에 따라 다릅니다.</li>
-    <li>지층이 뒤집히는 역전과 습곡은 다루지 않습니다. 실제 지층에서는 역전되었는지 먼저 확인해야 합니다.</li>
-    <li>기울어지거나 단층이 생긴 땅은 융기해 침식된 뒤에 다시 퇴적된다고 보았습니다.</li>
+    <li>지층의 두께, 기울어지는 각도, 습곡의 모양, 단층이 움직인 거리, 침식되는 깊이를 일정하게 정했습니다. 실제로는 곳에 따라 다릅니다.</li>
+    <li>지층이 뒤집히는 역전은 다루지 않습니다. 실제 지층에서는 역전되었는지 먼저 확인해야 합니다.</li>
+    <li>기울어지거나 휘거나 단층이 생긴 땅은 융기해 침식된 뒤에 다시 퇴적된다고 보았습니다.</li>
     <li>지층 대비의 지역과 지층은 원리를 보이려고 만든 것이며 실제 지역이 아닙니다.</li></ul></details></div>
 </div>
 <footer style="max-width:1240px;margin:0 auto;padding:20px 20px 28px;font-size:14px;line-height:1.5;text-align:center;opacity:.8">제작: 지구과학 교사 싸곰(ssakom). 출처를 밝히면 수업에 자유롭게 쓸 수 있고, 상업적 이용은 안 됩니다. <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko" target="_blank" rel="license noopener" style="color:inherit;white-space:nowrap">CC BY-NC 4.0</a></footer>
@@ -129,18 +129,18 @@ const S={tab:'make',sec:0,set:'near'};
 
 /* ---------- 단면도 만들기 ---------- */
 const ORDER=['sand','shale','lime','cong'],ABC='ABCDEFGH';
-const NAME={ero:'융기와 침식',tilt:'기울어짐',fault:'단층'};
+const NAME={ero:'융기와 침식',tilt:'기울어짐',fold:'습곡',fault:'단층'},plain=e=>e.t==='fault'?(e.rev?'역단층':'정단층'):NAME[e.t];
 const start=()=>[0,1,2].map(i=>({t:'dep',id:ABC[i],rock:ORDER[i]}));
 let ev=start();
-const evName=e=>e.t==='dep'?`지층 ${e.id} (${R[e.rock].n}) 퇴적`:e.t==='int'?`화성암 ${e.id} 관입`:NAME[e.t];
-const tag=e=>e.t==='dep'||e.t==='int'?e.id:NAME[e.t];
-const LIMIT={dep:7,int:2,tilt:2,fault:1,ero:3};
-const WHY='기울어지거나 단층이 생긴 땅은 침식되어 평평해진 뒤에 다시 쌓입니다. 먼저 "융기와 침식"이 필요해요.';
-function add(t){
-  const n=ev.filter(e=>e.t===t).length;
-  if(ev.length>=11||n>=LIMIT[t])return say('mMsg',ev.length>=11?'사건은 11개까지 넣을 수 있어요.':`${t==='dep'?'퇴적':t==='int'?'관입':NAME[t]}은 ${LIMIT[t]}번까지 넣을 수 있어요.`,'bad');
+const evName=e=>e.t==='dep'?`지층 ${e.id} (${R[e.rock].n}) 퇴적`:e.t==='int'?`화성암 ${e.id} 관입`:plain(e);
+const tag=e=>e.t==='dep'||e.t==='int'?e.id:plain(e);
+const LIMIT={dep:7,int:2,tilt:2,fold:1,fault:1,ero:3};
+const WHY='기울어지거나 휘거나 단층이 생긴 땅은 침식되어 평평해진 뒤에 다시 쌓입니다. 먼저 "융기와 침식"이 필요해요.';
+function add(t,rev){
+  const n=ev.filter(e=>e.t===t&&!!e.rev===!!rev).length;
+  if(ev.length>=11||n>=LIMIT[t])return say('mMsg',ev.length>=11?'사건은 11개까지 넣을 수 있어요.':`${t==='dep'?'퇴적':t==='int'?'관입':plain({t,rev})}은 ${LIMIT[t]}번까지 넣을 수 있어요.`,'bad');
   const free=l=>[...l].find(c=>!ev.some(e=>e.id===c));
-  const e={t};if(t==='dep'){e.id=free(ABC);e.rock=ORDER[ABC.indexOf(e.id)%4]}if(t==='int'){e.id=free('PQ');e.cx=e.id==='P'?26:76;e.s=e.id==='P'?.25:-.2}
+  const e=rev?{t,rev}:{t};if(t==='dep'){e.id=free(ABC);e.rock=ORDER[ABC.indexOf(e.id)%4]}if(t==='int'){e.id=free('PQ');e.cx=e.id==='P'?26:76;e.s=e.id==='P'?.25:-.2}
   if(t==='ero'&&ev.at(-1)?.t==='ero')return say('mMsg','이미 침식된 상태예요. 다른 사건을 더해 보세요.','bad');
   put([...ev,e]);
 }
@@ -154,17 +154,18 @@ function drawMake(){
   const k=JSON.stringify(ev);if(k!==evKey){evKey=k;fact=Section.facts(ev)}
   $('cMake').setAttribute('aria-label','지질 단면도. 일어난 순서: '+ev.map(evName).join(', '));
 }
-$('add').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.t)});
+$('add').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.t,!!b.dataset.rev)});
 $('mReset').addEventListener('click',()=>put(start()));
 
 /* ---------- 단면도 해석하기 ---------- 이름은 순서를 짐작할 수 없게 섞었습니다. */
 const d=(id,rock)=>({t:'dep',id,rock}),q=(id,cx,s)=>({t:'int',id,cx,s});
-const SECS=[
+const ERO={t:'ero'},SECS=[
   [d('다','shale'),d('가','sand'),d('라','lime'),q('P',34,.25),{t:'ero'},d('나','cong')],
   [d('라','lime'),d('나','cong'),d('마','shale'),{t:'tilt'},{t:'ero'},d('다','sand'),d('가','lime'),q('Q',70,-.2)],
-  [d('나','sand'),d('라','lime'),q('Q',58,.35),{t:'fault',x0:42},{t:'ero'},d('가','shale'),d('다','cong'),q('P',88,-.1)]
+  [d('나','sand'),d('라','lime'),q('Q',58,.35),{t:'fault',x0:42},{t:'ero'},d('가','shale'),d('다','cong'),q('P',88,-.1)],
+  [d('다','shale'),d('나','sand'),d('라','lime'),{t:'fold'},ERO,d('가','cong'),q('P',64,.35),{t:'fault',rev:true,x0:40}]
 ];
-const pick=[[],[],[]],tries=[0,0,0],done=[false,false,false];
+const pick=SECS.map(()=>[]),tries=SECS.map(()=>0),done=SECS.map(()=>false);
 const rName=e=>e.t==='dep'?`지층 ${e.id}`:e.t==='int'?`화성암 ${e.id}`:NAME[e.t];
 const mix=s=>[...s].sort((a,b)=>rName(a)<rName(b)?-1:1);
 function drawRead(){
@@ -244,7 +245,7 @@ function report(){
     const order=ev.map(tag).join(' → '),heat=ev.some(e=>e.t==='int')?list(fact.heat,i=>i!=='base'):'관입 없음';
     return{values:{kind:'단면도 만들기',cond:order,res:`부정합면 ${fact.un}개, 열로 변성된 지층: ${heat}`,order,un:fact.un,heat,set:ev.map(tag).sort().join()}}}
   if(S.tab==='read'){const i=S.sec;if(!done[i])return{note:'사건의 순서를 모두 맞히면 기록할 수 있어요.'};
-    const order=SECS[i].map(tag).join(' → ');return{values:{kind:'단면도 해석',cond:`단면도 ${i+1}`,res:order,sec:i+1,order,tries:tries[i]}}}
+    const order=SECS[i].map(e=>e.id||NAME[e.t]).join(' → ');return{values:{kind:'단면도 해석',cond:`단면도 ${i+1}`,res:order,sec:i+1,order,tries:tries[i]}}}
   if(!cOk[S.set])return{note:'같은 시기의 지층을 모두 이으면 기록할 수 있어요.'};
   const near=S.set==='near';return{values:{kind:'지층 대비',cond:near?'가까운 지역 (가), (나), (다)':'먼 지역 (라), (마), (바)',res:`${links[S.set].length}쌍 연결`,area:near?'가까운 지역':'먼 지역',pairs:links[S.set].length,tries:cTry[S.set]}};
 }

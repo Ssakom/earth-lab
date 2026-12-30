@@ -52,7 +52,7 @@ const EXPERIMENTS = [
     title: '암석 나이 구하기 1: 지층의 순서',
     subjects: ['earth'],
     question: '땅속 모습만 보고 무엇이 먼저 생겼는지 알 수 있을까?',
-    controls: ['퇴적', '침식', '관입', '기울어짐', '단층의 순서']
+    controls: ['퇴적', '침식', '관입', '기울어짐', '습곡', '단층의 순서']
   },
   {
     id: 'rockage',

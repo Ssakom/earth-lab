@@ -1,6 +1,6 @@
 /* 지질 단면도 엔진. 1차시(strata)와 2차시(rockage)가 함께 씁니다.
    사건 목록을 순서대로 적용해 단면도를 계산합니다. 화면의 한 점에서 사건을 거꾸로 되돌리며 어떤 암석인지 찾습니다.
-   사건: {t:'dep',id,rock} 퇴적, {t:'tilt'} 기울어짐, {t:'ero'} 융기와 침식, {t:'int',id,cx,s} 관입, {t:'fault'} 단층. 길이 단위는 화면 폭 = 100 */
+   사건: {t:'dep',id,rock} 퇴적, {t:'tilt'} 기울어짐, {t:'fold'} 습곡, {t:'ero'} 융기와 침식, {t:'int',id,cx,s} 관입, {t:'fault',rev} 단층(rev면 역단층). 길이 단위는 화면 폭 = 100 */
 const Section = (() => {
   const TH = 9, RAD = Math.PI / 180;
   const ROCK = {
@@ -19,8 +19,9 @@ const Section = (() => {
       if (e.t === 'dep') { o.prev = flat; o.L = flat.L + TH; o.wavy = false; flat = o; water = true; }
       if (e.t === 'ero') { let m = Infinity; for (let x = 0; x <= 100; x += 4) m = Math.min(m, top(x)); o.L = Math.min(m - 1.5, flat.L - 6); o.wavy = true; flat = o; water = false; }
       if (e.t === 'tilt') { o.a = (e.a || 14) * RAD; o.y0 = flat.L; water = false; }
+      if (e.t === 'fold') { o.A = 7; o.k = 2 * Math.PI / 66; o.xc = 28; water = false; }
       if (e.t === 'int') { o.s = e.s ?? .25; o.top = top(e.cx) - 4; }
-      if (e.t === 'fault') { o.x0 = e.x0 ?? 52; o.y0 = flat.L; o.dx = Math.cos(62 * RAD); o.dy = -Math.sin(62 * RAD); o.d = 8; water = false; }
+      if (e.t === 'fault') { const dip = (e.rev ? 50 : 62) * RAD; o.x0 = e.x0 ?? (e.rev ? 30 : 58); o.y0 = flat.L; o.dx = Math.cos(dip); o.dy = -Math.sin(dip); o.d = e.rev ? -8 : 8; water = false; }
       ops.push(o);
     }
     let hi = -Infinity; for (let x = 0; x <= 100; x += 5) hi = Math.max(hi, top(x));
@@ -28,17 +29,18 @@ const Section = (() => {
   }
 
   function at(ops, x, y) {
-    let meta = false;
+    let meta = false, side = '';            // side: 지나온 단층마다 어느 쪽인지. 단층선을 그릴 때 씁니다.
     for (let i = ops.length - 1; i >= 0; i--) {
       const o = ops[i];
-      if (o.t === 'start') return y > o.L ? { kind: 'air' } : { kind: 'rock', id: 'base', rock: 'base', u: x, v: y, meta };
-      if (o.t === 'dep') { if (y > o.L) return { kind: 'air' }; if (y > surf(o.prev)(x)) return { kind: 'rock', id: o.id, rock: o.rock, u: x, v: y - o.L, meta }; }
+      if (o.t === 'start') return y > o.L ? { kind: 'air' } : { kind: 'rock', id: 'base', rock: 'base', u: x, v: y, meta, side };
+      if (o.t === 'dep') { if (y > o.L) return { kind: 'air' }; if (y > surf(o.prev)(x)) return { kind: 'rock', id: o.id, rock: o.rock, u: x, v: y - o.L, meta, side }; }
       else if (o.t === 'ero') { if (y > surf(o)(x)) return { kind: 'air' }; }
       else if (o.t === 'tilt') { const X = x - 50, Y = y - o.y0, c = Math.cos(o.a), s = Math.sin(o.a); x = 50 + X * c + Y * s; y = o.y0 - X * s + Y * c; }
-      else if (o.t === 'fault') { if ((x - o.x0) * -o.dy + (y - o.y0) * o.dx > 0) { x -= o.dx * o.d; y -= o.dy * o.d; } }
+      else if (o.t === 'fault') { if ((x - o.x0) * -o.dy + (y - o.y0) * o.dx > 0) { x -= o.dx * o.d; y -= o.dy * o.d; side += 'a'; } else side += 'b'; }
+      else if (o.t === 'fold') y -= o.A * Math.cos(o.k * (x - o.xc));
       else if (o.t === 'int') {
         const w = 3 + Math.max(0, o.top - 30 - y) * .5, d = Math.abs(x - (o.cx + o.s * (y - o.top))) - w, e = Math.hypot(Math.max(0, d), Math.max(0, y - o.top));
-        if (d <= 0 && y <= o.top) return { kind: 'rock', id: o.id, rock: 'ign', u: x, v: y, meta: false };
+        if (d <= 0 && y <= o.top) return { kind: 'rock', id: o.id, rock: 'ign', u: x, v: y, meta: false, side };
         if (e < 1.7) meta = true;
       }
     }
@@ -63,10 +65,10 @@ const Section = (() => {
     const b = cv.getBoundingClientRect(); if (!b.width) return null;
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(b.width * dpr), H = Math.round(b.height * dpr), S = build(events), k = W / 100;
     const top = S.hi + 5, x = cv.getContext('2d'); cv.width = W; cv.height = H;
-    const img = x.createImageData(W, H), D = img.data, ids = new Array(W * H), sky = S.water ? [150, 197, 226] : [226, 238, 246];
+    const img = x.createImageData(W, H), D = img.data, ids = new Array(W * H), side = new Array(W * H), sky = S.water ? [150, 197, 226] : [226, 238, 246];
     for (let j = 0, p = 0; j < H; j++) for (let i = 0; i < W; i++, p++) {
       const r = at(S.ops, (i + .5) / k, top - (j + .5) / k); let c = sky;
-      ids[p] = r.kind === 'air' ? '' : r.id;
+      ids[p] = r.kind === 'air' ? '' : r.id; side[p] = r.side || '';
       if (r.kind !== 'air') {
         c = ROCK[r.rock].c; const q = ink(r.rock, r.u, r.v), to = q > 0 ? 25 : 255, a = Math.abs(q);
         c = c.map(z => z + (to - z) * a);
@@ -76,14 +78,10 @@ const Section = (() => {
     }
     const t = Math.max(1, Math.round(dpr));
     for (let j = 0; j < H - t; j++) for (let i = 0; i < W - t; i++) { const p = j * W + i; if (ids[p] !== ids[p + t] || ids[p] !== ids[p + t * W]) { D[p * 4] = 34; D[p * 4 + 1] = 26; D[p * 4 + 2] = 48; } }
+    // 단층선: 같은 단층을 겪은 두 점이 서로 다른 쪽에 있는 경계
+    const cut = (a, b) => { const s = side[a], q = side[b], n = Math.min(s.length, q.length); return n && s.slice(0, n) !== q.slice(0, n); }, f = Math.max(1, Math.round(dpr * 1.2));
+    for (let j = f; j < H - f; j++) for (let i = f; i < W - f; i++) { const p = j * W + i; if (cut(p - f, p + f) || cut(p - f * W, p + f * W)) { D[p * 4] = 34; D[p * 4 + 1] = 26; D[p * 4 + 2] = 48; } }
     x.putImageData(img, 0, 0);
-    // 단층선: 단층이 자른 뒤 생긴 암석에는 그리지 않습니다.
-    const fi = S.ops.findIndex(o => o.t === 'fault');
-    if (fi > 0 && !S.ops.slice(fi).some(o => o.t === 'tilt')) {
-      const o = S.ops[fi], later = new Set(S.ops.slice(fi).map(q => q.id).filter(Boolean)); x.strokeStyle = '#221a30'; x.lineWidth = 2.2 * dpr; x.beginPath(); let on = false;
-      for (let s = -40; s < 90; s += .4) { const X = o.x0 + o.dx * s, Y = o.y0 + o.dy * s, r = at(S.ops, X, Y), ok = r.kind !== 'air' && !later.has(r.id), px = X * k, py = (top - Y) * k; if (ok) { on ? x.lineTo(px, py) : x.moveTo(px, py); } on = ok; }
-      x.stroke();
-    }
     const best = {}, step = Math.max(2, Math.round(W / 200)), seen = {};
     for (let j = step; j < H; j += step) { let s = 0; for (let i = step; i <= W; i += step) { const a = ids[j * W + i - step], c = i < W ? ids[j * W + i] : null; if (a) seen[a] = (seen[a] || 0) + 1; if (a !== c) { if (a) (best[a] ||= []).push([i - s, (s + i - step) / 2, j]); s = i; } } }
     const pos = {}; x.font = `900 ${15 * dpr}px "Gothic A1","Malgun Gothic",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -102,7 +100,7 @@ const Section = (() => {
     let gap = false, un = 0; for (const e of events) { if (e.t === 'ero') gap = true; if (e.t === 'dep') { if (gap) un++; gap = false; } }
     return { layers, heat, un };
   }
-  /* 기울어지거나 단층이 생긴 땅은 침식된 뒤에야 다시 수평으로 쌓입니다. */
-  function valid(events) { let rough = false; for (const e of events) { if (e.t === 'tilt' || e.t === 'fault') rough = true; if (e.t === 'ero') rough = false; if (e.t === 'dep' && rough) return false; } return true; }
+  /* 기울어지거나 휘거나 단층이 생긴 땅은 침식된 뒤에야 다시 수평으로 쌓입니다. */
+  function valid(events) { let rough = false; for (const e of events) { if (e.t === 'tilt' || e.t === 'fold' || e.t === 'fault') rough = true; if (e.t === 'ero') rough = false; if (e.t === 'dep' && rough) return false; } return true; }
   return { build, at, draw, facts, valid, ink, ROCK };
 })();
