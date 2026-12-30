@@ -6,12 +6,13 @@
 <meta name="author" content="지구과학 교사 싸곰(ssakom)">
 <title>지균풍·경도풍 시뮬레이션</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="../../fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: 차분한 수업용 실험 도구, 교과서 그림처럼 정확하게
    IDEA: 일기도 위에 공기 덩어리 하나를 올려놓고 힘을 화살표로 그리는 판서
    PICTURE: 등압선이 그려진 캔버스, 공기 덩어리와 힘 벡터가 실시간으로 움직임
-   COLOUR and TYPE: 흰 일기도 바탕 + 검은 등압선, 힘마다 고정 색(빨강·파랑·주황·회색), Noto Sans KR
+   COLOUR and TYPE: 흰 일기도 바탕 + 검은 등압선, 힘마다 고정 색(빨강·파랑·주황·회색), 제목 나눔스퀘어라운드, 본문 나눔고딕
    LAYOUT: 상단 제목·탭, 큰 캔버스 + 오른쪽 조작판, 아래 원리·탐구 질문 */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#111315);--ink:light-dark(#15171a,#eceef0);--sub:light-dark(#5b6168,#a3a9b0);
@@ -19,7 +20,7 @@
 --pgf:#d6281f;--cor:light-dark(#1f5fd6,#5b93ff);--cen:light-dark(#d97a00,#ffa630);--fri:light-dark(#6b6f75,#9aa0a6);--acc:light-dark(#15171a,#eceef0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "EarthLab Symbols","Nanum Gothic",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
 header.band{padding-bottom:12px}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
@@ -256,7 +257,7 @@ function isDark(){const t=document.documentElement.dataset.theme;return t==='dar
 const PAL={light:{bg:'#ffffff',ink:'#15171a',sub:'#5b6168',grid:'#eef0f2',iso:'#15171a',pgf:'#d6281f',cor:'#1f5fd6',cen:'#d97a00',fri:'#6b6f75',trail:'rgba(21,23,26,.35)',L:'#d6281f',H:'#1f5fd6'},
            dark:{bg:'#111315',ink:'#eceef0',sub:'#a3a9b0',grid:'#1c1f22',iso:'#c9cdd2',pgf:'#ff5247',cor:'#5b93ff',cen:'#ffa630',fri:'#9aa0a6',trail:'rgba(236,238,240,.35)',L:'#ff5247',H:'#5b93ff'}};
 let C=PAL.light;
-const FONT='"Noto Sans KR",system-ui,sans-serif';
+const FONT='"EarthLab Symbols","Nanum Gothic",system-ui,sans-serif';
 
 function text(s,x,y,col,size=13,weight=700,align='center',base='middle'){
   ctx.font=`${weight} ${size}px ${FONT}`;ctx.textAlign=align;ctx.textBaseline=base;

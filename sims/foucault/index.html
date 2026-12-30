@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="지구과학 교사 싸곰(ssakom)">
 <title>위도별 푸코 진자 시뮬레이션</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="../../fonts/fonts.css" rel="stylesheet">
 <style>
   :root{
     --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2a33; --muted:#66707a; --line:#d9d3c7;
     --accent:#1d5c8c; --accent-soft:#e3edf5; --nh:#c0392b; --sh:#1d6fb8; --vert:#2e8b57;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.55}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"EarthLab Symbols","Nanum Gothic",system-ui,sans-serif;line-height:1.55}
   header{padding:18px 20px 6px;max-width:1240px;margin:0 auto}
   header .unit{font-size:13px;color:var(--muted)}
   header h1{margin:2px 0 4px;font-size:23px}
@@ -286,7 +287,7 @@
     }
     ctx.beginPath(); ctx.arc(cx, cy, A, 0, Math.PI * 2); ctx.stroke();
     // 방위
-    ctx.fillStyle = '#5b6670'; ctx.font = `700 ${Math.max(13, R * 0.08)}px "Noto Sans KR"`;
+    ctx.fillStyle = '#5b6670'; ctx.font = `700 ${Math.max(13, R * 0.08)}px "EarthLab Symbols","Nanum Gothic"`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [['북', 90], ['동', 0], ['남', 270], ['서', 180]].forEach(([t, d]) => {
       ctx.fillText(t, cx + Math.cos(d * DEG) * R * 1.16, cy - Math.sin(d * DEG) * R * 1.16);
@@ -353,7 +354,7 @@
     g.addColorStop(0, '#fff5d6'); g.addColorStop(0.4, '#d4a637'); g.addColorStop(1, '#7a5a12');
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     // 위치 표시
-    ctx.fillStyle = '#1d5c8c'; ctx.font = `700 ${Math.max(13, w * 0.03)}px "Noto Sans KR"`;
+    ctx.fillStyle = '#1d5c8c'; ctx.font = `700 ${Math.max(13, w * 0.03)}px "EarthLab Symbols","Nanum Gothic"`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.fillText('위도 ' + latLabel(S.lat), 10, 10);
   }
@@ -378,7 +379,7 @@
       const yy = cy - R * Math.sin(l * DEG), rx = R * Math.cos(l * DEG);
       ctx.beginPath(); ctx.ellipse(cx, yy, rx, rx * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
     });
-    ctx.fillStyle = '#2c4a60'; ctx.font = `${Math.max(11, R * 0.085)}px "Noto Sans KR"`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2c4a60'; ctx.font = `${Math.max(11, R * 0.085)}px "EarthLab Symbols","Nanum Gothic"`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     ctx.fillText('적도', cx - R - 4, cy);
     ctx.textAlign = 'center';
     ctx.fillText('북극', cx - R * 0.28, cy - R - 10);
@@ -389,7 +390,7 @@
     ctx.save(); ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(cx, cy - R * 1.16, R * 0.16, R * 0.05, 0, 0.15 * Math.PI, 0.95 * Math.PI, true); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = '#2c3e50'; ctx.font = `700 ${Math.max(12, R * 0.1)}px "Noto Sans KR"`; ctx.textAlign = 'left';
+    ctx.fillStyle = '#2c3e50'; ctx.font = `700 ${Math.max(12, R * 0.1)}px "EarthLab Symbols","Nanum Gothic"`; ctx.textAlign = 'left';
     ctx.fillText('Ω (자전)', cx + 8, cy - R * 1.08 - L * 0.42);
 
     // 관측 위치
@@ -431,7 +432,7 @@
 
     // 범례
     const lx = w * 0.70, ly = h * 0.12, fs = Math.max(12, w * 0.028);
-    ctx.font = `${fs}px "Noto Sans KR"`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `${fs}px "EarthLab Symbols","Nanum Gothic"`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     const items = [
       ['#2c3e50', 'Ω : 자전 각속도', null],
       ['#2e8b57', 'Ω sinφ : 연직 성분', null],
@@ -446,14 +447,14 @@
     // 연직 성분 값
     const sv = Math.sin(phi);
     const bx = w * 0.70, by = h * 0.74;
-    ctx.fillStyle = '#2e8b57'; ctx.font = `700 ${fs * 1.05}px "Noto Sans KR"`;
+    ctx.fillStyle = '#2e8b57'; ctx.font = `700 ${fs * 1.05}px "EarthLab Symbols","Nanum Gothic"`;
     ctx.fillText(`sinφ = ${sv.toFixed(2)}`, bx, by);
-    ctx.fillStyle = '#555'; ctx.font = `${fs * 0.92}px "Noto Sans KR"`;
+    ctx.fillStyle = '#555'; ctx.font = `${fs * 0.92}px "EarthLab Symbols","Nanum Gothic"`;
     let note;
     if (Math.abs(sv) < 0.005) note = '연직 성분 없음 → 회전 안 함';
     else if (sv > 0) note = '위쪽 성분 → 시계 방향 회전';
     else note = '아래쪽 성분 → 시계 반대 방향';
-    ctx.fillText(note, bx, by + fs * 1.6);
+    ctx.fillText(note, bx, by + fs * 1.6, w - bx - 6);
   }
 
   // ③ 그래프
@@ -464,7 +465,7 @@
     const ml = 52, mr = 14, mt = 14, mb = 38;
     const pw = w - ml - mr, ph = h - mt - mb, YMAX = 120;
     const X = lat => ml + pw * lat / 90, Y = T => mt + ph * (1 - Math.min(T, YMAX) / YMAX);
-    ctx.font = '12px "Noto Sans KR"'; ctx.fillStyle = '#555'; ctx.strokeStyle = '#e2dccf'; ctx.lineWidth = 1;
+    ctx.font = '12px "EarthLab Symbols","Nanum Gothic"'; ctx.fillStyle = '#555'; ctx.strokeStyle = '#e2dccf'; ctx.lineWidth = 1;
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let T = 0; T <= YMAX; T += 24){
       ctx.beginPath(); ctx.moveTo(ml, Y(T)); ctx.lineTo(ml + pw, Y(T)); ctx.stroke();
@@ -498,12 +499,12 @@
       ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#c0392b';
       ctx.beginPath(); ctx.moveTo(x, mt + ph); ctx.lineTo(x, y); ctx.lineTo(ml, y); ctx.stroke(); ctx.restore();
       ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fillStyle = '#c0392b'; ctx.fill();
-      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "Noto Sans KR"';
+      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "EarthLab Symbols","Nanum Gothic"';
       ctx.textAlign = x > w * 0.7 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
       ctx.fillText(T > YMAX ? `${latLabel(S.lat)}: ${periodText(S.lat)} (그래프 밖)` : `${latLabel(S.lat)}: ${T.toFixed(1)}시간`,
         x + (x > w * 0.7 ? -8 : 8), Math.max(mt + 16, y - 6));
     } else {
-      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "Noto Sans KR"'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#c0392b'; ctx.font = '700 13px "EarthLab Symbols","Nanum Gothic"'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
       ctx.fillText('적도: 회전하지 않음', X(0) + 6, mt + ph - 4);
     }
   }

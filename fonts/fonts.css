@@ -1,0 +1,7 @@
+/* 모음웹 공통 글꼴: 제목은 나눔스퀘어라운드, 본문과 숫자는 나눔고딕(Google Fonts). 라이선스는 OFL.txt
+   EarthLab Symbols는 나눔고딕에서 너무 가늘거나 작은 화살표와 분수(←↑→↓↔ ½¼¾⅛)만 담은 작은 글꼴입니다. */
+@font-face{font-family:"NanumSquareRound";font-weight:700 900;font-display:swap;src:url(NanumSquareRoundEB.woff2) format("woff2")}
+@font-face{font-family:"EarthLab Symbols";font-weight:400;font-display:swap;src:url(symbols-400.woff2) format("woff2");unicode-range:U+BC-BE,U+215B,U+2190-2194}
+@font-face{font-family:"EarthLab Symbols";font-weight:700;font-display:swap;src:url(symbols-700.woff2) format("woff2");unicode-range:U+BC-BE,U+215B,U+2190-2194}
+h1,h2,h3{font-family:"EarthLab Symbols","NanumSquareRound","Nanum Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:is(h1,h2,h3) span{font-family:"EarthLab Symbols","Nanum Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif}

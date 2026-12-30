@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="지구과학 교사 싸곰(ssakom)">
 <title>외계 행성 찾기 1: 탐사 방법의 원리</title>
-<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="../../fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#17133b;--sub:#565273;--line:#d5d3e2;--soft:#f1f0f7;--mark:#c2410c;--sky:#17133b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "EarthLab Symbols","Nanum Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
 .wrap{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
 h1{font-size:24px;line-height:1.2;font-weight:900;margin:0}
 h2{font-size:17px;line-height:1.3;font-weight:900;margin:0}
@@ -308,7 +309,7 @@ const mlCur=()=>mlModel({m:MM[S.mm],a:MA[S.ma],path:S.path});
 const cvs={};let dirty=true,hover=null;
 for(const id of ['front','orbit','spec','rvPlot','mlPlot','zoom','all']){const c=$(id),o=cvs[id]={c,x:c.getContext('2d'),w:0,h:0};
   new ResizeObserver(()=>{const b=c.getBoundingClientRect(),d=devicePixelRatio||1;if(!b.width){o.w=0;return}o.w=b.width;o.h=b.height;c.width=Math.round(b.width*d);c.height=Math.round(b.height*d);o.x.setTransform(d,0,0,d,0,0);dirty=true}).observe(c)}
-const FONT=(s,w=500)=>`${w} ${s}px "Gothic A1","Malgun Gothic",sans-serif`;
+const FONT=(s,w=500)=>`${w} ${s}px "EarthLab Symbols","Nanum Gothic","Malgun Gothic",sans-serif`;
 const starCol=r=>r<.4?'#ff9a6b':r<.75?'#ffbf7d':r<1.15?'#ffe9b0':r<1.6?'#fff8e4':'#e6eeff';
 function disc(x,X,Y,r,c){x.fillStyle=c;x.beginPath();x.arc(X,Y,r,0,7);x.fill()}
 function arrow(x,x0,y0,x1,y1,c){const a=Math.atan2(y1-y0,x1-x0),l=Math.hypot(x1-x0,y1-y0);if(l<13)return;x.strokeStyle=x.fillStyle=c;x.lineWidth=3;x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-7*Math.cos(a),y1-7*Math.sin(a));x.stroke();x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-10*Math.cos(a-.5),y1-10*Math.sin(a-.5));x.lineTo(x1-10*Math.cos(a+.5),y1-10*Math.sin(a+.5));x.fill()}

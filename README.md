@@ -19,4 +19,8 @@
 
 이 저장소의 시뮬레이션과 글은 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.ko)으로 공개합니다. 출처를 밝히면 수업에 자유롭게 쓸 수 있고, 상업적 이용은 안 됩니다. 따로 출처를 적은 자료는 그 자료의 이용 조건을 따릅니다.
 
+글꼴은 네이버의 나눔스퀘어라운드(제목)와 나눔고딕(본문)이며 SIL Open Font License 1.1을 따릅니다. 자세한 내용은 [fonts/OFL.txt](fonts/OFL.txt)에 있습니다.
+
 새 시뮬레이션을 만들 때는 다른 `sims/<id>/index.html` 맨 아래의 제작자 표시(`<footer>`)를 그대로 넣습니다.
+
+새 시뮬레이션의 글꼴은 다른 `sims/<id>/index.html`의 글꼴 `<link>` 두 줄과 `font-family` 값을 그대로 씁니다.

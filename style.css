@@ -2,7 +2,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{color-scheme:light}
-body{margin:0;background:#17133b;color:#fff;font:500 17px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+body{margin:0;background:#17133b;color:#fff;font:500 17px/1.55 "EarthLab Symbols","Nanum Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit}
 a:focus-visible{outline:3px solid #ff5a36;outline-offset:3px}
 

@@ -83,8 +83,8 @@ const Section = (() => {
     for (let j = f; j < H - f; j++) for (let i = f; i < W - f; i++) { const p = j * W + i; if (cut(p - f, p + f) || cut(p - f * W, p + f * W)) { D[p * 4] = 34; D[p * 4 + 1] = 26; D[p * 4 + 2] = 48; } }
     x.putImageData(img, 0, 0);
     const best = {}, step = Math.max(2, Math.round(W / 200)), seen = {};
-    for (let j = step; j < H; j += step) { let s = 0; for (let i = step; i <= W; i += step) { const a = ids[j * W + i - step], c = i < W ? ids[j * W + i] : null; if (a) seen[a] = (seen[a] || 0) + 1; if (a !== c) { if (a) (best[a] ||= []).push([i - s, (s + i - step) / 2, j]); s = i; } } }
-    const pos = {}; x.font = `900 ${15 * dpr}px "Gothic A1","Malgun Gothic",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let j = step; j < H; j += step) { let s = 0; for (let i = step; i <= W; i += step) { const a = ids[j * W + i - step], c = i + step <= W ? ids[j * W + i] : null; if (a) seen[a] = (seen[a] || 0) + 1; if (a !== c) { if (a) (best[a] ||= []).push([i - s, (s + i - step) / 2, j]); s = i; } } }
+    const pos = {}; x.font = `900 ${15 * dpr}px "EarthLab Symbols","Nanum Gothic","Malgun Gothic",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const id in labels) if (best[id]) {
       const mx = Math.max(...best[id].map(r => r[0])), good = best[id].filter(r => r[0] >= mx * .8), m = good[good.length >> 1]; pos[id] = m;
       const w = x.measureText(labels[id]).width + 12 * dpr, h = 22 * dpr, X = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, m[1])), Y = Math.max(h / 2 + 2, Math.min(H - h / 2 - 2, m[2]));
