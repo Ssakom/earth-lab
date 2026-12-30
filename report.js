@@ -4,6 +4,7 @@ const Report = (() => {
   const PREDICT = '실험 전';           // 이 구분의 질문은 첫 기록 뒤에 잠깁니다.
   const preview = typeof REPORT_PREVIEW !== 'undefined' && REPORT_PREVIEW;
   let id = null, form = null, qs = [], d = null, last = null, pending = null, sending = false;
+  let part = null, jump = false;   // part: 시뮬레이션에서 보고 있는 부분, jump: 보고서 칸이 보이면 그 부분으로 옮길지
   let live = false, note = '', hold = 0;   // live: 값이 계속 바뀌는 시뮬레이션. hold: 안내 문장을 잠시 그대로 두는 시각
 
   const el = (tag, cls, text) => {
@@ -22,7 +23,8 @@ const Report = (() => {
   const say = (t, bad) => { $('rMsg').textContent = t; $('rMsg').classList.toggle('bad', !!bad); };
 
   function open(x) {
-    id = x; form = REPORTS[x]; qs = form.questions; d = load(); last = null; pending = null; live = false; note = ''; hold = 0;
+    id = x; form = REPORTS[x]; qs = form.questions; d = load(); last = null; pending = null; live = false; note = ''; hold = 0; part = null; jump = false;
+    $('rLog').hidden = !!form.sections;
     $('viewer').classList.add('has-report');
     $('rNo').value = d.no; $('rCode').value = ''; say('');
     $('rPreview').hidden = !preview;
@@ -42,14 +44,31 @@ const Report = (() => {
     $('viewer').dataset.tab = tab;
     $('tabSim').setAttribute('aria-pressed', tab === 'sim');
     $('tabRep').setAttribute('aria-pressed', tab === 'rep');
+    if (tab === 'rep' && jump) follow();
+  }
+
+  /* 방법별로 나눈 보고서(form.sections): 시뮬레이션에서 방법을 바꾸면 보고서도 그 부분으로 옮깁니다. */
+  function follow() {
+    const h = $('rPost').querySelector(`[data-part="${part}"]`);
+    if (!h || !$('rForm').offsetParent) return;        // 좁은 화면에서 보고서가 가려져 있으면 열 때 옮깁니다.
+    jump = false;
+    $('rForm').scrollTo({ top: $('rForm').scrollTop + h.getBoundingClientRect().top - $('rForm').getBoundingClientRect().top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function sectionBox(s) {
+    const h = el('h3', 'part', s.group), box = el('div'); h.dataset.part = s.group; box.dataset.log = s.group;
+    return [h, box];
   }
 
   function drawQuestions() {
     const act = document.activeElement?.id;
-    const pre = [], post = []; let g = null;
+    const pre = [], post = [], done = new Set(); let g = null;
     qs.forEach(q => {
       const to = q.group === PREDICT ? pre : post;
-      if (q.group !== g) to.push(el('h3', '', g = q.group));
+      if (q.group !== g) {
+        const s = form.sections?.find(s => s.group === q.group && !done.has(s));
+        g = q.group;
+        if (s) { done.add(s); to.push(...sectionBox(s)); } else to.push(el('h3', '', g));
+      }
       const lab = el('label', '', `${q.n}. ${q.text}${q.optional ? ' (선택)' : ''}`), ta = el('textarea');
       ta.id = 'rq' + q.n; lab.htmlFor = ta.id; ta.rows = 3; ta.maxLength = 2000;
       ta.value = d.answers[q.n] || '';
@@ -57,8 +76,11 @@ const Report = (() => {
       to.push(lab, ta);
       if (q.group === PREDICT) to.push(el('p', 'small lock', ''));
     });
+    // 설정 시트에서 구분 이름을 바꾸어 짝이 맞지 않는 기록표는 질문 앞에 둡니다.
+    const rest = (form.sections || []).filter(s => !done.has(s)).flatMap(sectionBox);
+    post.unshift(...rest);
     $('rPre').replaceChildren(...pre); $('rPost').replaceChildren(...post);
-    lock();
+    lock(); drawRows();
     if (act?.startsWith('rq')) $(act)?.focus();
   }
   function lock() {
@@ -67,21 +89,43 @@ const Report = (() => {
     $('rPre').querySelectorAll('.lock').forEach(p => { p.textContent = on ? '실험을 기록해서 예상은 더 고칠 수 없어요.' : '첫 결과를 기록하면 잠깁니다. 결과와 달라도 괜찮아요.'; });
   }
 
-  function drawRows() {
-    const head = el('tr'); head.append(el('th', '', '회'), ...form.columns.map(c => el('th', '', c[1])), el('th'));
-    const body = d.rows.map((r, i) => {
-      const tr = el('tr'), td = el('td'), b = el('button', 'x', '지우기');
+  /* 번호는 제출되는 기록의 번호와 같습니다. 기록표를 나누어도 번호는 전체에서 이어집니다. */
+  function fillTable(table, columns, rows) {
+    const head = el('tr'); head.append(el('th', '', '회'), ...columns.map(c => el('th', '', c[1])), el('th'));
+    const body = rows.map(r => {
+      const i = d.rows.indexOf(r), tr = el('tr'), td = el('td'), b = el('button', 'x', '지우기');
       b.type = 'button'; b.setAttribute('aria-label', `${i + 1}회 기록 지우기`);
       b.addEventListener('click', () => { d.rows.splice(i, 1); save(); drawRows(); drawLast(); });
-      td.append(b); tr.append(el('td', '', i + 1), ...form.columns.map(c => el('td', '', cell(r, c))), td);
+      td.append(b); tr.append(el('td', '', i + 1), ...columns.map(c => el('td', '', cell(r, c))), td);
       return tr;
     });
-    $('rTable').replaceChildren(head, ...body);
-    $('rTable').hidden = !d.rows.length; $('rEmpty').hidden = !!d.rows.length;
-    $('rBasics').replaceChildren(...form.basics.map(b => {
-      const ok = b.test(d.rows), li = el('li', ok ? 'ok' : '', b.label);
-      li.prepend(el('span', '', ok ? '완료 ' : '남음 ')); return li;
-    }));
+    table.replaceChildren(head, ...body);
+    table.hidden = !rows.length;
+  }
+  const basicItems = list => list.map(b => {
+    const ok = b.test(d.rows), li = el('li', ok ? 'ok' : '', b.label);
+    li.prepend(el('span', '', ok ? '완료 ' : '남음 ')); return li;
+  });
+  function drawRows() {
+    if (form.sections) form.sections.forEach(s => {
+      const box = $('rPost').querySelector(`[data-log="${s.group}"]`), ul = el('ul', 'basics'), out = [el('p', 'small', '꼭 해야 하는 실험'), ul];
+      if (!box) return;
+      ul.append(...basicItems(form.basics.filter(b => b.section === s.group)));
+      let n = 0;
+      s.tables.forEach(t => {
+        const rows = d.rows.filter(r => r.kind === t.kind); if (!rows.length) return;
+        n += rows.length;
+        const wrap = el('div', 'scroll'), table = el('table'); wrap.append(table); fillTable(table, t.columns, rows);
+        out.push(el('p', 'cap', t.title || '기록표'), wrap);
+      });
+      if (!n) out.push(el('p', 'small', '실험을 한 뒤 "기록하기"를 누르면 이 방법의 기록이 여기에 쌓여요.'));
+      box.replaceChildren(...out);
+    });
+    else {
+      fillTable($('rTable'), form.columns, d.rows);
+      $('rEmpty').hidden = !!d.rows.length;
+      $('rBasics').replaceChildren(...basicItems(form.basics));
+    }
     $('tabRep').textContent = `보고서 (기록 ${d.rows.length})`;
     lock();
   }
@@ -106,6 +150,10 @@ const Report = (() => {
     const f = $('frame').querySelector('iframe');
     if (!id || !f || e.source !== f.contentWindow || e.data?.type !== 'earthlab:result') return;
     last = e.data.values; live = !!e.data.live; note = e.data.note || '';
+    if (form.sections && e.data.part && e.data.part !== part) {
+      const first = part === null; part = e.data.part;
+      if (!first) { jump = true; follow(); }           // 처음 열었을 때는 예상 질문부터 보이게 둡니다.
+    }
     drawLast();
   });
 
@@ -124,7 +172,7 @@ const Report = (() => {
     const stop = (t, n) => { say(t, true); n?.focus(); };
     const no = $('rNo').value.trim(), code = $('rCode').value.trim(), from = id;
     const left = form.basics.filter(b => !b.test(d.rows));
-    if (left.length) return stop('아직 기록하지 않은 실험이 있어요: ' + left.map(b => b.label).join(' / '));
+    if (left.length) return stop('아직 기록하지 않은 실험이 있어요: ' + left.map(b => (b.section ? b.section + ' - ' : '') + b.label).join(' / '));
     const miss = qs.find(q => !q.optional && !(d.answers[q.n] || '').trim());
     if (miss) return stop(`${miss.n}번 답을 써 주세요.`, $('rq' + miss.n));
     if (!/^\d{3,8}$/.test(no)) return stop('학번을 숫자로 써 주세요.', $('rNo'));

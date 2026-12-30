@@ -307,7 +307,7 @@ function drawGrad(sol){
   ctx.strokeStyle=C.sub;ctx.lineWidth=1.5;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(cx,cy,Rp,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
   if(!sol.ok){
     const er=[Math.cos(th),Math.sin(th)],X=cx+Rp*er[0],Y=cy-Rp*er[1],fs=80/G();
-    arrow(X,Y,er[0]*G()*fs,-er[1]*G()*fs,C.pgf,'기압경derived');
+    arrow(X,Y,er[0]*G()*fs,-er[1]*G()*fs,C.pgf,'기압경도력');
     parcel(X,Y);
     ctx.fillStyle=isDark()?'rgba(17,19,21,.82)':'rgba(255,255,255,.85)';const bw=Math.min(W-24,420);ctx.fillRect(cx-bw/2,H-74,bw,56);
     text('이 조건에서는 경도풍이 성립하지 않습니다',cx,H-54,C.pgf,15,700);

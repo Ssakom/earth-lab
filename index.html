@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지구과학 시뮬레이션 탐구</title>
-<meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍 실험이 있다. 실험마다 결과를 기록해 탐구 보고서를 쓸 수 있다.">
+<meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍, 외계 행성 탐사 방법과 발견 지도 실험이 있다. 실험마다 결과를 기록해 탐구 보고서를 쓸 수 있다.">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -29,11 +29,13 @@
       <h2>탐구 보고서</h2>
       <p id="rPreview" class="small" hidden>미리보기입니다. 제출해도 저장되지 않아요.</p>
       <div id="rPre"></div>
+      <div id="rLog">
       <h3>기록표</h3>
       <p id="rEmpty" class="small">실험을 한 뒤 "기록하기"를 누르면 조건과 결과가 여기에 쌓여요.</p>
       <div class="scroll"><table id="rTable"></table></div>
       <p class="small">꼭 해야 하는 실험</p>
-      <ul id="rBasics"></ul>
+      <ul id="rBasics" class="basics"></ul>
+      </div>
       <div id="rPost"></div>
       <h3>제출</h3>
       <div class="pair">
