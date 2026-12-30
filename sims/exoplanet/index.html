@@ -555,14 +555,14 @@ function frame(now){
 
 /* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. cond와 res만 표에 보이고, 나머지는 조건 통제를 확인하는 데 씁니다. */
 function report(){
-  if(S.tab==='rv'){const m=rvCur();return{values:{kind:'시선 속도',cond:`행성 질량 ${jup(m.m)}, 궤도 반지름 ${m.a} AU, 기울기 ${m.inc}°`,res:`최대 시선 속도 ${vfmt(m.K)} m/s, 공전 주기 ${days(m.per)}`,m:m.m,a:m.a,inc:m.inc,ok:m.K>0}}}
-  if(S.tab==='ml'){const m=mlCur();return{values:{kind:'미세 중력 렌즈',cond:`행성 질량 ${ear(m.m)}, 별과의 거리 ${m.a} AU, 배경별은 ${m.path>0?'행성 쪽':'행성 반대쪽'}`,res:m.ex?`추가 변화 ${pm(Math.round(m.ex*100))}%, ${days(m.et)} 동안`:'추가 변화 거의 없음',m:m.m,a:m.a,path:m.path,ok:true}}}
-  if(S.tab==='tr'){const m=trCur();return{values:{kind:'식 현상',cond:`행성 반지름 지구의 ${S.rp}배, 별 반지름 태양의 ${S.rs}배, 궤도 반지름 ${S.ta.toFixed(2)} AU, 기울기 ${S.inc.toFixed(1)}°`,res:m.depth?`밝기 감소율 ${pct(m.depth)}%, 지속 시간 ${m.dur.toFixed(1)}시간`:'식 없음',rp:S.rp,rs:S.rs,a:S.ta,inc:S.inc,ok:m.depth>0}}}
+  if(S.tab==='rv'){const m=rvCur();return{values:{kind:'시선 속도',cond:`행성 질량 ${jup(m.m)}, 궤도 반지름 ${m.a} AU, 기울기 ${m.inc}°`,res:`최대 시선 속도 ${vfmt(m.K)} m/s, 공전 주기 ${days(m.per)}`,m:m.m,a:m.a,inc:m.inc,v:vfmt(m.K),per:days(m.per),ok:m.K>0}}}
+  if(S.tab==='ml'){const m=mlCur();return{values:{kind:'미세 중력 렌즈',cond:`행성 질량 ${ear(m.m)}, 별과의 거리 ${m.a} AU, 배경별은 ${m.path>0?'행성 쪽':'행성 반대쪽'}`,res:m.ex?`추가 변화 ${pm(Math.round(m.ex*100))}%, ${days(m.et)} 동안`:'추가 변화 거의 없음',m:m.m,a:m.a,path:m.path,way:m.path>0?'행성 쪽':'반대쪽',ex:m.ex?pm(Math.round(m.ex*100))+'%':'거의 없음',et:m.ex?days(m.et):null,ok:true}}}
+  if(S.tab==='tr'){const m=trCur();return{values:{kind:'식 현상',cond:`행성 반지름 지구의 ${S.rp}배, 별 반지름 태양의 ${S.rs}배, 궤도 반지름 ${S.ta.toFixed(2)} AU, 기울기 ${S.inc.toFixed(1)}°`,res:m.depth?`밝기 감소율 ${pct(m.depth)}%, 지속 시간 ${m.dur.toFixed(1)}시간`:'식 없음',rp:S.rp,rs:S.rs,a:S.ta,inc:S.inc,depth:pct(m.depth),dur:m.dur?m.dur.toFixed(1)+'시간':null,ok:m.depth>0}}}
   const T=TARGETS[S.star],u=user[S.star];
   if(!u.ok)return{note:T.name+'의 행성 크기를 구해 "확인"을 통과하면 기록할 수 있어요.'};
-  return{values:{kind:'숨은 행성',cond:`${T.name}, 별 반지름 태양의 ${T.rs}배`,res:`밝기 감소율 ${pct(levPct()/100)}%, 주기 ${gap().toFixed(1)}일, 행성 반지름 지구의 ${parseFloat(u.guess.replace(',','.'))}배`,star:S.star}};
+  return{values:{kind:'숨은 행성',cond:`${T.name}, 별 반지름 태양의 ${T.rs}배`,res:`밝기 감소율 ${pct(levPct()/100)}%, 주기 ${gap().toFixed(1)}일, 행성 반지름 지구의 ${parseFloat(u.guess.replace(',','.'))}배`,star:S.star,name:T.name,rs:T.rs,depth:pct(levPct()/100),per:gap().toFixed(1)+'일',rp:parseFloat(u.guess.replace(',','.'))}};
 }
-if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,values:null,...report()},'*'),250);
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,part:{rv:'시선 속도',ml:'미세 중력 렌즈'}[S.tab]||'식 현상',values:null,...report()},'*'),250);
 restart();document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
 }
 </script>

@@ -2,7 +2,9 @@
    질문은 설정 시트의 "질문" 탭이 우선이고, 여기 있는 질문은 시트를 불러오기 전에 보이는 기본값입니다.
    - columns: 시뮬레이션이 보내는 결과값 [이름, 표 제목, 단위]
    - questions의 순서와 구분은 apps-script/Code.gs의 FIRST_QUESTIONS와 맞춰 둡니다.
-   - basics: 제출 전에 꼭 있어야 하는 기록 */
+   - basics: 제출 전에 꼭 있어야 하는 기록
+   - sections(선택): 방법이 여러 개인 실험. 기록표와 basics를 방법별로 나누어 group이 같은 질문 바로 위에 둡니다.
+     시뮬레이션은 결과와 함께 part에 지금 보고 있는 방법(group 이름)을 보냅니다. 제출되는 기록은 columns를 씁니다. */
 const REPORTS = {
   coriolis: {
     columns: [['dir', '회전 방향', ''], ['rpm', '회전 속도', 'rpm'], ['spd', '구슬 속도', 'cm/s'], ['reading', '도착 눈금', '°']],
@@ -66,14 +68,22 @@ const REPORTS = {
   },
   exoplanet: {
     columns: [['kind', '방법', ''], ['cond', '조건', ''], ['res', '결과', '']],
+    sections: [
+      { group: '시선 속도', tables: [{ kind: '시선 속도', columns: [['m', '행성 질량 (목성=1)', ''], ['a', '궤도 반지름 (AU)', ''], ['inc', '기울기', '°'], ['v', '최대 시선 속도 (m/s)', ''], ['per', '공전 주기', '']] }] },
+      { group: '식 현상', tables: [
+        { kind: '식 현상', columns: [['rp', '행성 반지름 (지구=1)', ''], ['rs', '별 반지름 (태양=1)', ''], ['a', '궤도 반지름 (AU)', ''], ['inc', '기울기', '°'], ['depth', '밝기 감소율 (%)', ''], ['dur', '지속 시간', '']] },
+        { kind: '숨은 행성', title: '숨은 행성 찾기', columns: [['name', '별', ''], ['rs', '별 반지름 (태양=1)', ''], ['depth', '밝기 감소율 (%)', ''], ['per', '공전 주기', ''], ['rp', '구한 행성 반지름 (지구=1)', '']] }
+      ] },
+      { group: '미세 중력 렌즈', tables: [{ kind: '미세 중력 렌즈', columns: [['m', '행성 질량 (지구=1)', ''], ['a', '별과의 거리 (AU)', ''], ['way', '배경별의 길', ''], ['ex', '추가 변화', ''], ['et', '이어진 시간', '']] }] }
+    ],
     basics: [
-      { label: '시선 속도: 행성 질량만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '시선 속도', ['m', 'a', 'inc'], 'm') },
-      { label: '시선 속도: 궤도 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '시선 속도', ['m', 'a', 'inc'], 'a') },
-      { label: '식 현상: 행성 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '식 현상', ['rp', 'rs', 'a', 'inc'], 'rp') },
-      { label: '식 현상: 별 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '식 현상', ['rp', 'rs', 'a', 'inc'], 'rs') },
-      { label: '식 현상: 숨은 행성 하나 이상', test: rows => rows.some(r => r.kind === '숨은 행성') },
-      { label: '미세 중력 렌즈: 행성 질량만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '미세 중력 렌즈', ['m', 'a', 'path'], 'm') },
-      { label: '미세 중력 렌즈: 별과의 거리만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '미세 중력 렌즈', ['m', 'a', 'path'], 'a') }
+      { section: '시선 속도', label: '행성 질량만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '시선 속도', ['m', 'a', 'inc'], 'm') },
+      { section: '시선 속도', label: '궤도 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '시선 속도', ['m', 'a', 'inc'], 'a') },
+      { section: '식 현상', label: '행성 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '식 현상', ['rp', 'rs', 'a', 'inc'], 'rp') },
+      { section: '식 현상', label: '별 반지름만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '식 현상', ['rp', 'rs', 'a', 'inc'], 'rs') },
+      { section: '식 현상', label: '숨은 행성 하나 이상', test: rows => rows.some(r => r.kind === '숨은 행성') },
+      { section: '미세 중력 렌즈', label: '행성 질량만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '미세 중력 렌즈', ['m', 'a', 'path'], 'm') },
+      { section: '미세 중력 렌즈', label: '별과의 거리만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '미세 중력 렌즈', ['m', 'a', 'path'], 'a') }
     ],
     questions: [
       { n: 1, group: '실험 전', text: '외계 행성은 별보다 훨씬 어두워서 대부분 직접 보이지 않는다. 그렇다면 어떤 행성이 가장 찾기 쉬울까? 행성의 크기나 질량, 별과의 거리를 넣어 예상하고 까닭을 써 보자.' },
@@ -88,10 +98,14 @@ const REPORTS = {
   },
   exomap: {
     columns: [['kind', '방법', ''], ['cond', '조건', ''], ['res', '결과', '']],
+    sections: [
+      { group: '직접 촬영', tables: [{ kind: '직접 촬영', columns: [['planet', '행성', ''], ['a', '궤도 반지름 (AU)', ''], ['cover', '별빛 가리기', ''], ['res', '결과', '']] }] },
+      { group: '발견 지도', tables: [{ kind: '발견 지도', columns: [['n', '관측한 행성', '개'], ['rv', '시선 속도', '개'], ['tr', '식 현상', '개'], ['ml', '미세 중력 렌즈', '개'], ['im', '직접 촬영', '개']] }] }
+    ],
     basics: [
-      { label: '직접 촬영: 별빛 가리기만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '직접 촬영', ['p', 'a', 'mask'], 'mask') },
-      { label: '직접 촬영: 행성이 찍힌 기록', test: rows => rows.some(r => r.kind === '직접 촬영' && r.ok) },
-      { label: '발견 지도: 네 방법 모두 하나 이상 발견', test: rows => rows.some(r => r.kind === '발견 지도' && r.min > 0) }
+      { section: '직접 촬영', label: '별빛 가리기만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '직접 촬영', ['p', 'a', 'mask'], 'mask') },
+      { section: '직접 촬영', label: '행성이 찍힌 기록', test: rows => rows.some(r => r.kind === '직접 촬영' && r.ok) },
+      { section: '발견 지도', label: '네 방법 모두 하나 이상 발견', test: rows => rows.some(r => r.kind === '발견 지도' && r.min > 0) }
     ],
     questions: [
       { n: 1, group: '실험 전', text: '지난 시간에 다룬 세 방법은 각각 어떤 행성을 잘 찾을까? 행성의 질량과 별과의 거리를 넣어 예상해 보자.' },

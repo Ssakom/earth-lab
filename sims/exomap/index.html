@@ -238,12 +238,12 @@ function frame(){
 
 /* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. cond와 res만 표에 보입니다. */
 function report(){
-  if(S.tab==='img'){const q=shot();return{values:{kind:'직접 촬영',cond:`${q.k.n}, 궤도 반지름 ${q.a} AU, 별빛 ${S.mask?'가림':'가리지 않음'}`,res:q.why,p:S.kind,a:q.a,mask:S.mask,ok:q.ok}}}
+  if(S.tab==='img'){const q=shot();return{values:{kind:'직접 촬영',cond:`${q.k.n}, 궤도 반지름 ${q.a} AU, 별빛 ${S.mask?'가림':'가리지 않음'}`,res:q.why,p:S.kind,a:q.a,mask:S.mask,planet:q.k.n,cover:S.mask?'가림':'안 함',ok:q.ok}}}
   if(S.pts.length<NEED)return{note:`행성을 ${NEED}개 이상 관측하면 지도를 기록할 수 있어요. (지금 ${S.pts.length}개)`};
   const n=KEYS.map(count);
-  return{values:{kind:'발견 지도',cond:`행성 ${S.pts.length}개를 네 방법으로 관측`,res:KEYS.map((k,i)=>`${NAMES[k]} ${n[i]}개`).join(', ')+' 발견',n:S.pts.length,min:Math.min(...n)}};
+  return{values:{kind:'발견 지도',cond:`행성 ${S.pts.length}개를 네 방법으로 관측`,res:KEYS.map((k,i)=>`${NAMES[k]} ${n[i]}개`).join(', ')+' 발견',n:S.pts.length,min:Math.min(...n),...Object.fromEntries(KEYS.map((k,i)=>[k,n[i]]))}};
 }
-if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,values:null,...report()},'*'),250);
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,part:S.tab==='img'?'직접 촬영':'발견 지도',values:null,...report()},'*'),250);
 sync();document.fonts?.ready.then(()=>dirty=true);requestAnimationFrame(frame);
 }
 </script>
