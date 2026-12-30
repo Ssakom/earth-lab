@@ -117,12 +117,63 @@ const REPORTS = {
       { n: 7, group: '결론', text: '태양과 비슷한 별에서 지구와 질량이 같고 1 AU 떨어진 행성을 찾으려고 한다. 어떤 방법이 가장 알맞을까? 무엇이 개선되어야 할까? 결과를 근거로 써 보자.' },
       { n: 8, group: '더 생각해 보기', optional: true, text: '지금까지 발견된 외계 행성에는 별 가까이에 있는 행성이 많다. 우주에 그런 행성이 실제로 많다고 말할 수 있을까?' }
     ]
+  },
+  strata: {
+    columns: [['kind', '활동', ''], ['cond', '조건', ''], ['res', '결과', '']],
+    sections: [
+      { group: '단면도 만들기', tables: [{ kind: '단면도 만들기', columns: [['order', '사건의 순서', ''], ['un', '부정합면', '개'], ['heat', '열로 변성된 지층', '']] }] },
+      { group: '단면도 해석', tables: [{ kind: '단면도 해석', columns: [['sec', '단면도', ''], ['order', '밝혀낸 순서', ''], ['tries', '확인한 횟수', '번']] }] },
+      { group: '지층 대비', tables: [{ kind: '지층 대비', columns: [['area', '지역', ''], ['pairs', '이은 지층', '쌍'], ['tries', '확인한 횟수', '번']] }] }
+    ],
+    basics: [
+      { section: '단면도 만들기', label: '같은 사건을 순서만 바꾼 기록 두 개', test: rows => rows.some(a => rows.some(b => a.kind === '단면도 만들기' && b.kind === a.kind && a.set === b.set && a.order !== b.order)) },
+      { section: '단면도 만들기', label: '부정합면이 있는 단면도', test: rows => rows.some(r => r.kind === '단면도 만들기' && r.un > 0) },
+      { section: '단면도 해석', label: '단면도 두 개 이상', test: rows => new Set(rows.filter(r => r.kind === '단면도 해석').map(r => r.sec)).size >= 2 },
+      { section: '지층 대비', label: '가까운 지역', test: rows => rows.some(r => r.area === '가까운 지역') },
+      { section: '지층 대비', label: '먼 지역', test: rows => rows.some(r => r.area === '먼 지역') }
+    ],
+    questions: [
+      { n: 1, group: '실험 전', text: '땅속에 여러 지층과 화성암이 보인다. 나이를 재지 않고도 어느 것이 먼저 생겼는지 알 수 있을까? 무엇을 보고 판단할지 예상해 보자.' },
+      { n: 2, group: '단면도 만들기', text: '같은 사건을 순서만 바꾸어 만든 두 단면도를 비교해 보자. 무엇이 달라졌는가?' },
+      { n: 3, group: '단면도 만들기', text: '부정합면은 어떤 사건을 거쳐 만들어지는가? 부정합면을 경계로 위아래 지층의 나이가 크게 차이 나는 까닭도 설명해 보자.' },
+      { n: 4, group: '단면도 해석', text: '순서를 맞힌 단면도 하나를 골라, 순서를 정할 때 이용한 법칙과 그 근거가 된 모습을 써 보자.' },
+      { n: 5, group: '지층 대비', text: '가까운 지역에서 같은 종류의 암석인데도 이으면 안 되는 지층이 있었다. 그 까닭은 무엇인가? 응회암층은 어떤 도움이 되었는가?' },
+      { n: 6, group: '지층 대비', text: '먼 지역에서는 암석 대신 화석을 비교했다. 그 까닭은 무엇인가? 어떤 지역에는 다른 지역에 있는 화석이 없는 까닭도 추론해 보자.' },
+      { n: 7, group: '결론', text: '떨어져 있는 여러 지역의 지층과 암석을 오래된 것부터 차례로 늘어놓으려면 어떻게 해야 할까? 이용할 수 있는 법칙과 방법을 정리해 보자.' },
+      { n: 8, group: '더 생각해 보기', optional: true, text: '어떤 지층의 바로 위에서 화성암이 발견되었다. 이 화성암이 지층보다 나중에 생겼다고 항상 말할 수 있을까? 어떤 증거를 더 찾아야 할까?' }
+    ]
+  },
+  rockage: {
+    columns: [['kind', '활동', ''], ['cond', '조건', ''], ['res', '결과', '']],
+    sections: [
+      { group: '붕괴 관찰', tables: [{ kind: '붕괴 관찰', columns: [['iso', '동위원소', ''], ['n0', '처음 모원소', '개'], ['env', '온도와 압력', ''], ['a', '½이 된 때', ''], ['b', '¼이 된 때', ''], ['c', '⅛이 된 때', '']] }] },
+      { group: '암석 나이 재기', tables: [{ kind: '암석 나이 재기', columns: [['sm', '시료', ''], ['iso', '동위원소', ''], ['p', '남은 모원소', ''], ['age', '구한 나이', '']] }] },
+      { group: '지층의 나이 범위', tables: [{ kind: '지층의 나이 범위', columns: [['sec', '단면도', ''], ['from', '캔 시료', ''], ['goal', '지층', ''], ['range', '쌓인 때', '']] }] }
+    ],
+    basics: [
+      { section: '붕괴 관찰', label: '처음 모원소의 수만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '붕괴 관찰', ['iso', 'n0', 'env'], 'n0') },
+      { section: '붕괴 관찰', label: '온도와 압력만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '붕괴 관찰', ['iso', 'n0', 'env'], 'env') },
+      { section: '붕괴 관찰', label: '동위원소만 바꾼 기록 두 개', test: rows => onlyChanged(rows, '붕괴 관찰', ['iso', 'n0', 'env'], 'iso') },
+      { section: '암석 나이 재기', label: '나이를 구한 시료 두 개 이상', test: rows => new Set(rows.filter(r => r.kind === '암석 나이 재기' && r.ok).map(r => r.sm)).size >= 2 },
+      { section: '암석 나이 재기', label: '알맞지 않은 동위원소로 재어 본 기록', test: rows => rows.some(r => r.kind === '암석 나이 재기' && !r.ok) },
+      { section: '지층의 나이 범위', label: '단면도 하나 이상', test: rows => rows.some(r => r.kind === '지층의 나이 범위') }
+    ],
+    questions: [
+      { n: 1, group: '실험 전', text: '방사성 동위원소의 양이 처음의 절반으로 줄었다. 같은 시간이 한 번 더 지나면 얼마나 남을까? 처음의 양이나 온도, 압력이 다르면 결과도 달라질까? 까닭과 함께 예상해 보자.' },
+      { n: 2, group: '붕괴 관찰', text: '모원소가 처음의 ½, ¼, ⅛이 된 때를 비교해 보자. 어떤 규칙이 있는가?' },
+      { n: 3, group: '붕괴 관찰', text: '처음 모원소의 수, 온도와 압력, 동위원소의 종류 가운데 절반으로 줄어드는 데 걸리는 시간을 바꾸는 것은 무엇인가? 기록을 근거로 써 보자.' },
+      { n: 4, group: '암석 나이 재기', text: '시료 하나를 골라 나이를 구한 과정을 써 보자. 남은 모원소의 비율, 반감기가 지난 횟수, 반감기를 모두 넣어 보자.' },
+      { n: 5, group: '암석 나이 재기', text: '시료에 따라 알맞은 동위원소가 달랐다. 잴 수 없었던 경우를 예로 들어, 시료의 나이와 반감기를 함께 생각해야 하는 까닭을 설명해 보자.' },
+      { n: 6, group: '지층의 나이 범위', text: '단면도 하나를 골라 지층이 쌓인 때의 범위를 구한 과정을 써 보자. 왜 그 화성암들을 골랐는가?' },
+      { n: 7, group: '결론', text: '어느 지역의 역사를 밝힐 때 상대연령과 절대연령은 각각 어떤 역할을 하는가? 둘 중 하나만 알면 무엇을 알 수 없는지도 써 보자.' },
+      { n: 8, group: '더 생각해 보기', optional: true, text: '사암에 든 알갱이의 나이를 재면 서로 다른 값이 나온다. 그 까닭은 무엇일까? 이 값으로 사암이 쌓인 때에 대해 알 수 있는 것은 무엇일까?' }
+    ]
   }
 };
 
-/* 외계 행성: 같은 방법의 기록 가운데 key 조건만 다르고 나머지 조건은 같은 두 개가 있는지 봅니다.
+/* 같은 방법의 기록 가운데 key 조건만 다르고 나머지 조건은 같은 두 개가 있는지 봅니다.
    m, a 같은 값은 표에 보이지 않지만 시뮬레이션이 기록에 함께 넣어 보냅니다. ok가 false인 기록(신호 없음)은 뺍니다. */
 function onlyChanged(rows, kind, keys, key) {
-  const same = rows.filter(r => r.kind === kind && (r.ok || kind === '직접 촬영'));
+  const same = rows.filter(r => r.kind === kind && (r.ok || kind === '직접 촬영' || kind === '붕괴 관찰'));
   return same.some(a => same.some(b => keys.every(k => (a[k] !== b[k]) === (k === key))));
 }

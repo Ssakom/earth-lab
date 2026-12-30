@@ -46,5 +46,19 @@ const EXPERIMENTS = [
     subjects: ['planetary'],
     question: '방법마다 잘 찾는 행성은 어떻게 다를까?',
     controls: ['행성 질량', '궤도 반지름', '별빛 가리기']
+  },
+  {
+    id: 'strata',
+    title: '암석 나이 구하기 1: 지층의 순서',
+    subjects: ['earth'],
+    question: '땅속 모습만 보고 무엇이 먼저 생겼는지 알 수 있을까?',
+    controls: ['퇴적', '침식', '관입', '기울어짐', '단층의 순서']
+  },
+  {
+    id: 'rockage',
+    title: '암석 나이 구하기 2: 절대연령',
+    subjects: ['earth'],
+    question: '줄어드는 원자로 몇억 년 전을 어떻게 잴까?',
+    controls: ['동위원소 종류', '원자 수', '온도와 압력', '시료를 캘 곳']
   }
 ];

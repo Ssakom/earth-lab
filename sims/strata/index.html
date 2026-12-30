@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="지구과학 교사 싸곰(ssakom)">
+<title>암석 나이 구하기 1: 지층의 순서</title>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#17133b;--sub:#565273;--line:#d5d3e2;--soft:#f1f0f7;--mark:#c2410c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:24px;line-height:1.2;font-weight:900;margin:0}
+h2{font-size:17px;line-height:1.3;font-weight:900;margin:0}
+p{margin:0}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.lead{margin:0 0 12px;max-width:70ch}
+button{font:inherit;color:inherit;cursor:pointer}
+.tabs button,.opts button,.btn{font-weight:700;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;background:#fff}
+.tabs button[aria-pressed=true],.opts button[aria-pressed=true],.btn.main{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+:is(button,input,summary):focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.stage,.side{display:grid;gap:14px}
+.sec{display:block;width:100%;height:340px;border-radius:8px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}.opts button{flex:1 1 auto;padding:0 8px}
+.row{display:flex;gap:8px}.row .btn{flex:1;padding:0 8px}
+.cap{font-weight:700;font-size:15px;margin-bottom:4px}
+.small{font-size:14px;line-height:1.45;color:var(--sub)}
+.msg{font-weight:700;font-size:15px;min-height:23px}.msg.good{color:#17663a}.msg.bad{color:#a3330a}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub)}
+.key i{display:inline-block;width:18px;height:13px;border:1px solid var(--ink);margin-right:5px;vertical-align:-1px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font-size:15px}
+dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--mark)}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary::before{content:"+";width:1.2em;font-weight:900}details[open]>summary::before{content:"−"}
+details ul{margin:0 0 10px;padding-left:1.2em}details li{margin-bottom:5px;max-width:68ch}
+.more{margin-top:22px;font-size:15px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr);gap:14px}.sec{height:250px}.tabs button{flex:1;padding:0 4px;font-size:15px;line-height:1.2}}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:6px}.add .btn{padding:0 4px}.add .btn:first-child{grid-column:1/-1}
+ol{list-style:none;margin:0;padding:0}
+.ev li{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);font-size:15px;font-weight:700}
+.ev span{flex:1}.ev button{width:40px;height:40px;border:0;background:none;border-radius:6px;font-weight:900}.ev button:hover:enabled{background:var(--soft)}.ev button:disabled{opacity:.25;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:44px}
+.chips .btn{padding:0 10px}
+.seq{counter-reset:n;border:1.5px dashed #77738f;border-radius:8px;padding:8px;min-height:62px}
+.seq .btn{background:var(--soft)}.seq .btn::before{counter-increment:n;content:counter(n) ". "}
+.cols{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:17%;align-items:end}
+.cols svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column}
+.col p{text-align:center;font-weight:900;margin-top:6px}
+.lay{height:58px;border:1.5px solid var(--ink);border-top-width:0;padding:0;background-size:120px 58px;display:grid;place-items:center;position:relative}
+.lay:first-child{border-top-width:1.5px}
+.lay.wavy{border-bottom:0}.lay.wavy::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:10px;z-index:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 5Q6-2 12 5T24 5' fill='none' stroke='%2317133b' stroke-width='3'/%3E%3C/svg%3E")}
+.lay b{background:#fff;border-radius:4px;padding:1px 6px;font-size:14px;line-height:1.3}
+.lay.sel{box-shadow:inset 0 0 0 4px #1f6fd0}
+.lay svg{position:static;width:34px;height:34px;background:#fff;border-radius:50%}
+.fos{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub)}.fos span{display:flex;align-items:center;gap:4px}.fos svg{width:28px;height:28px}
+@media(max-width:700px){.cols{gap:13%}.lay b{font-size:13px;padding:1px 3px}}
+.stage{position:sticky;top:8px}
+@media(max-width:700px){.grid{display:flex;flex-direction:column;align-items:stretch}.stage{display:contents}canvas.sec{position:sticky;top:0;z-index:2;flex:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>암석 나이 구하기 1: 지층의 순서</h1>
+  <div class="tabs">
+    <button type="button" data-tab="make">단면도 만들기</button>
+    <button type="button" data-tab="read">단면도 해석하기</button>
+    <button type="button" data-tab="corr">지층 대비</button>
+  </div>
+  <p class="lead" id="lead"></p>
+
+  <div class="grid" data-only="make">
+    <div class="stage"><canvas class="sec" id="cMake" role="img"></canvas><p class="key" data-key></p></div>
+    <div class="side">
+      <div><p class="cap">사건 더하기</p><div class="add" id="add">
+        <button type="button" class="btn main" data-t="dep">퇴적</button><button type="button" class="btn" data-t="ero">융기와 침식</button><button type="button" class="btn" data-t="int">마그마 관입</button><button type="button" class="btn" data-t="tilt">기울어짐</button><button type="button" class="btn" data-t="fault">단층</button></div></div>
+      <p class="msg" id="mMsg" role="status"></p>
+      <div><p class="cap">일어난 순서</p><ol class="ev" id="ev"></ol></div>
+      <button type="button" class="btn" id="mReset">처음 상태로</button>
+    </div>
+  </div>
+
+  <div class="grid" data-only="read">
+    <div class="stage"><canvas class="sec" id="cRead" role="img"></canvas><p class="key" data-key></p></div>
+    <div class="side">
+      <div class="opts" id="secs" role="group" aria-label="단면도 고르기"></div>
+      <div><p class="cap">일어난 사건</p><div class="chips" id="pool"></div></div>
+      <div><p class="cap">먼저 일어난 것부터</p><div class="chips seq" id="seq"></div></div>
+      <button type="button" class="btn main" id="check">순서 확인하기</button>
+      <p class="msg" id="rMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="grid" data-only="corr">
+    <div class="stage"><div class="cols" id="cols"></div><p class="small">물결선은 부정합면입니다.</p><p class="fos" id="fos"></p></div>
+    <div class="side">
+      <div class="opts" id="set" role="group" aria-label="지역 고르기"><button type="button" data-v="near">가까운 지역</button><button type="button" data-v="far">먼 지역</button></div>
+      <p class="small" id="cHelp"></p>
+      <button type="button" class="btn main" id="cCheck">연결 확인하기</button>
+      <button type="button" class="btn" id="cClear">선 모두 지우기</button>
+      <p class="msg" id="cMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="more"><details><summary>이 모형이 실제와 다른 점</summary><ul>
+    <li>지층의 두께, 기울어지는 각도, 침식되는 깊이를 일정하게 정했습니다. 실제로는 곳에 따라 다릅니다.</li>
+    <li>지층이 뒤집히는 역전과 습곡은 다루지 않습니다. 실제 지층에서는 역전되었는지 먼저 확인해야 합니다.</li>
+    <li>기울어지거나 단층이 생긴 땅은 융기해 침식된 뒤에 다시 퇴적된다고 보았습니다.</li>
+    <li>지층 대비의 지역과 지층은 원리를 보이려고 만든 것이며 실제 지역이 아닙니다.</li></ul></details></div>
+</div>
+<footer style="max-width:1240px;margin:0 auto;padding:20px 20px 28px;font-size:14px;line-height:1.5;text-align:center;opacity:.8">제작: 지구과학 교사 싸곰(ssakom). 출처를 밝히면 수업에 자유롭게 쓸 수 있고, 상업적 이용은 안 됩니다. <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko" target="_blank" rel="license noopener" style="color:inherit;white-space:nowrap">CC BY-NC 4.0</a></footer>
+<script src="section.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),$$=q=>document.querySelectorAll(q),R=Section.ROCK;
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.addEventListener('click',f);return b};
+const say=(id,t,c)=>{$(id).textContent=t;$(id).className='msg '+(c||'')};
+const LEAD={make:'사건을 하나씩 더해 땅속을 만들어 보세요. 화살표로 사건의 순서를 바꾸면 단면도가 어떻게 달라지는지 비교할 수 있습니다.',
+  read:'완성된 단면도만 보고 어떤 일이 먼저 일어났는지 밝혀 보세요. 사건을 누르면 순서에 차례로 들어갑니다.',
+  corr:'떨어진 지역의 지층 가운데 같은 시기에 쌓인 것을 찾아 이어 보세요. 옆 지역의 지층을 차례로 누르면 선이 생깁니다.'};
+const S={tab:'make',sec:0,set:'near'};
+
+/* ---------- 단면도 만들기 ---------- */
+const ORDER=['sand','shale','lime','cong'],ABC='ABCDEFGH';
+const NAME={ero:'융기와 침식',tilt:'기울어짐',fault:'단층'};
+const start=()=>[0,1,2].map(i=>({t:'dep',id:ABC[i],rock:ORDER[i]}));
+let ev=start();
+const evName=e=>e.t==='dep'?`지층 ${e.id} (${R[e.rock].n}) 퇴적`:e.t==='int'?`화성암 ${e.id} 관입`:NAME[e.t];
+const tag=e=>e.t==='dep'||e.t==='int'?e.id:NAME[e.t];
+const LIMIT={dep:7,int:2,tilt:2,fault:1,ero:3};
+const WHY='기울어지거나 단층이 생긴 땅은 침식되어 평평해진 뒤에 다시 쌓입니다. 먼저 "융기와 침식"이 필요해요.';
+function add(t){
+  const n=ev.filter(e=>e.t===t).length;
+  if(ev.length>=11||n>=LIMIT[t])return say('mMsg',ev.length>=11?'사건은 11개까지 넣을 수 있어요.':`${t==='dep'?'퇴적':t==='int'?'관입':NAME[t]}은 ${LIMIT[t]}번까지 넣을 수 있어요.`,'bad');
+  const free=l=>[...l].find(c=>!ev.some(e=>e.id===c));
+  const e={t};if(t==='dep'){e.id=free(ABC);e.rock=ORDER[ABC.indexOf(e.id)%4]}if(t==='int'){e.id=free('PQ');e.cx=e.id==='P'?26:76;e.s=e.id==='P'?.25:-.2}
+  if(t==='ero'&&ev.at(-1)?.t==='ero')return say('mMsg','이미 침식된 상태예요. 다른 사건을 더해 보세요.','bad');
+  put([...ev,e]);
+}
+function put(next){if(!Section.valid(next))return say('mMsg',WHY,'bad');ev=next;say('mMsg','');drawMake()}
+let fact=null,evKey='';
+function drawMake(){
+  $('ev').replaceChildren(...ev.map((e,i)=>{const li=el('li'),mv=(d,t)=>{const b=btn('',d<0?'↑':'↓',()=>{const n=[...ev];[n[i],n[i+d]]=[n[i+d],n[i]];put(n);$('ev').children[i+d]?.querySelectorAll('button')[d<0?0:1]?.focus()});b.disabled=!ev[i+d];b.setAttribute('aria-label',`${evName(e)}, ${t}`);return b};
+    const x=btn('','×',()=>put(ev.filter(q=>q!==e)));x.setAttribute('aria-label',`${evName(e)} 지우기`);x.disabled=ev.length===1;
+    li.append(el('span','',`${i+1}. ${evName(e)}`),mv(-1,'더 먼저'),mv(1,'더 나중'),x);return li}));
+  Section.draw($('cMake'),ev,Object.fromEntries(ev.filter(e=>e.id).map(e=>[e.id,e.id])));
+  const k=JSON.stringify(ev);if(k!==evKey){evKey=k;fact=Section.facts(ev)}
+  $('cMake').setAttribute('aria-label','지질 단면도. 일어난 순서: '+ev.map(evName).join(', '));
+}
+$('add').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.t)});
+$('mReset').addEventListener('click',()=>put(start()));
+
+/* ---------- 단면도 해석하기 ---------- 이름은 순서를 짐작할 수 없게 섞었습니다. */
+const d=(id,rock)=>({t:'dep',id,rock}),q=(id,cx,s)=>({t:'int',id,cx,s});
+const SECS=[
+  [d('다','shale'),d('가','sand'),d('라','lime'),q('P',34,.25),{t:'ero'},d('나','cong')],
+  [d('라','lime'),d('나','cong'),d('마','shale'),{t:'tilt'},{t:'ero'},d('다','sand'),d('가','lime'),q('Q',70,-.2)],
+  [d('나','sand'),d('라','lime'),q('Q',58,.35),{t:'fault',x0:42},{t:'ero'},d('가','shale'),d('다','cong'),q('P',88,-.1)]
+];
+const pick=[[],[],[]],tries=[0,0,0],done=[false,false,false];
+const rName=e=>e.t==='dep'?`지층 ${e.id}`:e.t==='int'?`화성암 ${e.id}`:NAME[e.t];
+const mix=s=>[...s].sort((a,b)=>rName(a)<rName(b)?-1:1);
+function drawRead(){
+  const s=SECS[S.sec],p=pick[S.sec],ok=done[S.sec];
+  $('secs').replaceChildren(...SECS.map((_,i)=>{const b=btn('',`단면도 ${i+1}${done[i]?' ✓':''}`,()=>{S.sec=i;say('rMsg','');drawRead()});b.setAttribute('aria-pressed',i===S.sec);return b}));
+  const chip=(e,f,t)=>{const b=btn('btn',rName(e),()=>{f();say('rMsg','');drawRead()});b.disabled=ok;b.setAttribute('aria-label',rName(e)+t);return b};
+  $('pool').replaceChildren(...mix(s).filter(e=>!p.includes(e)).map(e=>chip(e,()=>p.push(e),' 순서에 넣기')));
+  $('seq').replaceChildren(...p.map(e=>chip(e,()=>p.splice(p.indexOf(e),1),' 순서에서 빼기')));
+  if(!p.length)$('seq').append(el('span','small','위의 사건을 눌러 넣으세요. 넣은 것을 다시 누르면 빠집니다.'));
+  $('check').disabled=ok||p.length<s.length;
+  if(ok)say('rMsg',`순서를 모두 맞혔어요. (확인 ${tries[S.sec]}번)`,'good');
+  Section.draw($('cRead'),s,Object.fromEntries(s.filter(e=>e.id).map(e=>[e.id,e.id])));
+  $('cRead').setAttribute('aria-label',`지질 단면도 ${S.sec+1}`);
+}
+$('check').addEventListener('click',()=>{const s=SECS[S.sec],p=pick[S.sec];tries[S.sec]++;
+  const i=s.findIndex((e,i)=>i&&p.indexOf(s[i-1])>p.indexOf(e));
+  if(i<0){done[S.sec]=true;drawRead()}else{const two=[s[i-1],s[i]].sort((a,b)=>p.indexOf(a)-p.indexOf(b)).map(rName);say('rMsg',`"${two[0]}"와(과) "${two[1]}"의 순서를 단면도에서 다시 살펴보세요.`,'bad')}});
+
+/* ---------- 지층 대비 ---------- 위에서 아래로. k는 쌓인 시기, gap은 그 아래가 부정합면 */
+const SETS={
+  near:{help:'가까운 지역이라 같은 시기에 비슷한 암석이 쌓였습니다. 응회암은 화산재가 짧은 시간에 넓게 쌓여 굳은 암석입니다.',
+    cols:[['가',[['shale',5],['tuff',4],['cong',3],['sand',2],['shale',1]]],['나',[['lime',7],['sand',6],['shale',5],['tuff',4],['cong',3]]],['다',[['lime',7,1],['tuff',4],['cong',3],['sand',2]]]]},
+  far:{help:'멀리 떨어진 지역이라 같은 시기에도 서로 다른 암석이 쌓였습니다. 지층에서 나온 화석을 비교해 보세요.',
+    cols:[['라',[['lime',4],['shale',3],['lime',2],['sand',1]]],['마',[['sand',4],['lime',3,1],['shale',1]]],['바',[['shale',4],['sand',3],['shale',2]]]]}
+};
+const FOS={1:['삼엽충','<ellipse cx="20" cy="20" rx="9" ry="14"/><path d="M11.5 15h17M17 15v18M23 15v18M12 20h5M23 20h5M12 25h5M23 25h5"/>'],
+  2:['방추충','<path d="M4 20Q20 5 36 20Q20 35 4 20Z"/><path d="M9 20Q20 11 31 20Q20 29 9 20M14 20Q20 16 26 20Q20 24 14 20"/>'],
+  3:['암모나이트','<circle cx="20" cy="20" r="14"/><path d="M34 20A12 12 0 0 1 10 21A9 9 0 0 1 28 20A6 6 0 0 1 16 20A3 3 0 0 1 22 20M20 6v4M9 11l3 3M31 11l-3 3M20 34v-3"/>'],
+  4:['화폐석','<circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="9.5"/><circle cx="20" cy="20" r="5"/><path d="M20 6v4M34 20h-4M20 34v-4M6 20h4M30 10l-3 3M30 30l-3-3M10 30l3-3M10 10l3 3"/>']};
+const fosSvg=k=>`<svg viewBox="0 0 40 40" fill="none" stroke="#17133b" stroke-width="1.8" aria-hidden="true">${FOS[k][1]}</svg>`;
+const links={near:[],far:[]},cTry={near:0,far:0},cOk={near:false,far:false};let sel=null,wrong=[];
+const tex={};function texture(r){if(tex[r])return tex[r];const c=document.createElement('canvas');c.width=240;c.height=116;const x=c.getContext('2d'),m=x.createImageData(240,116),k=9.6;   // 화면 폭 100 = 480px
+  for(let j=0,p=0;j<116;j++)for(let i=0;i<240;i++,p+=4){const a=Section.ink(r,i/k,j/k),to=a>0?25:255;for(let z=0;z<3;z++)m.data[p+z]=R[r].c[z]+(to-R[r].c[z])*Math.abs(a);m.data[p+3]=255}x.putImageData(m,0,0);return tex[r]=`url(${c.toDataURL()})`}
+const same=(a,b)=>a.c===b.c&&a.i===b.i;
+function tap(p){const L=links[S.set];if(cOk[S.set])return;wrong=[];say('cMsg','');
+  if(!sel||sel.c===p.c)sel=sel&&same(sel,p)?null:p;
+  else if(Math.abs(sel.c-p.c)>1){say('cMsg','바로 옆 지역끼리 이어 주세요.','bad');sel=null}
+  else{const [a,b]=sel.c<p.c?[sel,p]:[p,sel],i=L.findIndex(l=>same(l[0],a)&&same(l[1],b));if(i>=0)L.splice(i,1);else L.push([a,b]);sel=null}
+  drawCorr()}
+function drawCorr(){
+  const set=SETS[S.set],box=$('cols'),far=S.set==='far',had=document.activeElement?.dataset?.p;
+  $('set').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===S.set);b.textContent=(b.dataset.v==='near'?'가까운 지역':'먼 지역')+(cOk[b.dataset.v]?' ✓':'')});
+  $('cHelp').textContent=set.help;
+  box.replaceChildren(...set.cols.map(([n,ls],c)=>{const col=el('div','col');col.append(...ls.map(([r,k,gap],i)=>{const b=btn('lay'+(gap?' wavy':'')+(sel&&same(sel,{c,i})?' sel':''),null,()=>tap({c,i}));b.dataset.p=c+'-'+i;b.style.backgroundImage=texture(r);
+      if(far)b.innerHTML=fosSvg(k);else b.append(el('b','',R[r].n));
+      b.setAttribute('aria-label',`${n} 지역 위에서 ${i+1}번째 지층, ${R[r].n}${far?', '+FOS[k][0]+' 화석':''}${gap?', 아래가 부정합면':''}`);b.setAttribute('aria-pressed',!!(sel&&same(sel,{c,i})));return b}),el('p','',n));return col}));
+  const g=document.createElementNS('http://www.w3.org/2000/svg','svg');box.append(g);
+  const at=p=>box.querySelector(`[data-p="${p.c}-${p.i}"]`).getBoundingClientRect(),o=box.getBoundingClientRect();
+  if(o.width)for(const l of links[S.set]){const a=at(l[0]),b=at(l[1]),n=document.createElementNS('http://www.w3.org/2000/svg','line'),bad=wrong.includes(l);
+    for(const [k,v] of Object.entries({x1:a.right-o.left,y1:a.top+a.height/2-o.top,x2:b.left-o.left,y2:b.top+b.height/2-o.top,stroke:bad?'#c2410c':'#1f6fd0','stroke-width':4,'stroke-linecap':'round',...(bad?{'stroke-dasharray':'3 9'}:{})}))n.setAttribute(k,v);g.append(n)}
+  $('fos').hidden=!far;$('fos').innerHTML=[3,1,4,2].map(k=>`<span>${fosSvg(k)}${FOS[k][0]}</span>`).join('');
+  $('cCheck').disabled=cOk[S.set]||!links[S.set].length;$('cClear').disabled=cOk[S.set]||!links[S.set].length;
+  if(cOk[S.set])say('cMsg',`같은 시기의 지층을 모두 이었어요. (확인 ${cTry[S.set]}번)`,'good');
+  if(had)box.querySelector(`[data-p="${had}"]`)?.focus();
+}
+const need=set=>[0,1].reduce((n,c)=>n+SETS[set].cols[c][1].filter(a=>SETS[set].cols[c+1][1].some(b=>b[1]===a[1])).length,0);
+$('cCheck').addEventListener('click',()=>{const L=links[S.set],k=p=>SETS[S.set].cols[p.c][1][p.i][1];cTry[S.set]++;sel=null;wrong=L.filter(l=>k(l[0])!==k(l[1]));
+  const left=need(S.set)-(L.length-wrong.length);
+  if(!wrong.length&&!left)cOk[S.set]=true;else say('cMsg',wrong.length?`점선으로 바뀐 선 ${wrong.length}개는 같은 시기의 지층이 아니에요.`:`이은 선은 모두 맞아요. 이을 수 있는 지층이 ${left}쌍 더 있어요.`,'bad');
+  drawCorr()});
+$('cClear').addEventListener('click',()=>{links[S.set]=[];wrong=[];sel=null;say('cMsg','');drawCorr()});
+$('set').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.set=b.dataset.v;sel=null;wrong=[];say('cMsg','');drawCorr()}});
+
+/* ---------- 공통 ---------- */
+$$('[data-key]').forEach(p=>{for(const r of ['sand','shale','lime','cong','base','ign']){const s=el('span'),i=el('i');i.style.background=texture(r)+' 0 0/120px 58px';s.append(i,R[r].n);p.append(s)}const s=el('span'),i=el('i');i.style.background='#8a4434';s.append(i,'열로 변성된 부분');p.append(s)});
+const paint=()=>({make:drawMake,read:drawRead,corr:drawCorr})[S.tab]();
+function sync(){$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));$$('[data-only]').forEach(e=>e.hidden=e.dataset.only!==S.tab);$('lead').textContent=LEAD[S.tab];paint()}
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{S.tab=b.dataset.tab;sync()}));
+let w=0;new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;paint()}}).observe(document.body);
+document.fonts?.ready.then(paint);sync();
+
+/* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. */
+const list=(s,f)=>[...s].filter(f).sort().join(', ')||'없음';
+function report(){
+  if(S.tab==='make'){
+    if(!ev.some(e=>e.t!=='dep'))return{note:'퇴적 말고 다른 사건도 넣으면 기록할 수 있어요.'};
+    const order=ev.map(tag).join(' → '),heat=ev.some(e=>e.t==='int')?list(fact.heat,i=>i!=='base'):'관입 없음';
+    return{values:{kind:'단면도 만들기',cond:order,res:`부정합면 ${fact.un}개, 열로 변성된 지층: ${heat}`,order,un:fact.un,heat,set:ev.map(tag).sort().join()}}}
+  if(S.tab==='read'){const i=S.sec;if(!done[i])return{note:'사건의 순서를 모두 맞히면 기록할 수 있어요.'};
+    const order=SECS[i].map(tag).join(' → ');return{values:{kind:'단면도 해석',cond:`단면도 ${i+1}`,res:order,sec:i+1,order,tries:tries[i]}}}
+  if(!cOk[S.set])return{note:'같은 시기의 지층을 모두 이으면 기록할 수 있어요.'};
+  const near=S.set==='near';return{values:{kind:'지층 대비',cond:near?'가까운 지역 (가), (나), (다)':'먼 지역 (라), (마), (바)',res:`${links[S.set].length}쌍 연결`,area:near?'가까운 지역':'먼 지역',pairs:links[S.set].length,tries:cTry[S.set]}};
+}
+const PART={make:'단면도 만들기',read:'단면도 해석',corr:'지층 대비'};
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,part:PART[S.tab],values:null,...report()},'*'),250);
+}
+</script>
+</body>
+</html>
