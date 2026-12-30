@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="지구과학 교사 싸곰(ssakom)">
 <title>지구과학 시뮬레이션 탐구</title>
 <meta name="claude:search" content="고등학교 지구과학 시뮬레이션 실험을 과목별로 모은 웹페이지. 학생이 과목을 고르고 실험을 열어 조건을 바꾸며 결과를 확인한다. 우주, 대기, 지각, 맨틀, 핵으로 이어지는 지구 단면 그림이 과목 구분을 겸한다. 회전원판 전향 효과, 푸코 진자, 지균풍과 경도풍, 외계 행성 탐사 방법과 발견 지도, 지층의 순서와 암석의 절대연령 실험이 있다. 실험마다 결과를 기록해 탐구 보고서를 쓸 수 있다.">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
@@ -15,10 +16,13 @@
     <p>직접 해 보기 어려운 실험을 조건을 바꿔 가며 해 보세요.</p>
     <nav id="jump" aria-label="과목 바로가기"></nav>
   </header>
+  <nav id="dock" aria-label="과목 이동" class="off"></nav>
   <main id="layers"></main>
+  <footer>제작: 지구과학 교사 싸곰(ssakom). 출처를 밝히면 수업에 자유롭게 쓸 수 있고, 상업적 이용은 안 됩니다. <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko" target="_blank" rel="license noopener" style="white-space:nowrap">CC BY-NC 4.0</a></footer>
 </div>
 <div id="viewer" hidden>
   <div class="bar"><a href="#" id="back">← 실험 목록</a><h2 id="simTitle" tabindex="-1"></h2>
+    <button type="button" id="rFold" aria-controls="rForm"></button>
     <div class="tabs"><button type="button" id="tabSim">실험</button><button type="button" id="tabRep">보고서</button></div></div>
   <div class="work">
     <div class="left">

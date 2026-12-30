@@ -23,12 +23,12 @@ const Report = (() => {
   const say = (t, bad) => { $('rMsg').textContent = t; $('rMsg').classList.toggle('bad', !!bad); };
 
   function open(x) {
-    id = x; form = REPORTS[x]; qs = form.questions; d = load(); last = null; pending = null; live = false; note = ''; hold = 0; part = null; jump = false;
+    id = x; form = REPORTS[x]; qs = form.questions; d = load(); top = 0; last = null; pending = null; live = false; note = ''; hold = 0; part = null; jump = false;
     $('rLog').hidden = !!form.sections;
     $('viewer').classList.add('has-report');
     $('rNo').value = d.no; $('rCode').value = ''; say('');
     $('rPreview').hidden = !preview;
-    show('sim'); drawQuestions(); drawRows(); drawLast(); drawSent();
+    fold(false); show('sim'); drawQuestions(); drawRows(); drawLast(); drawSent();
     if (REPORT_URL) {
       fetch(REPORT_URL + '?exp=' + encodeURIComponent(x)).then(r => r.json()).then(r => {
         if (id !== x || !r.ok) return;
@@ -46,6 +46,17 @@ const Report = (() => {
     $('tabRep').setAttribute('aria-pressed', tab === 'rep');
     if (tab === 'rep' && jump) follow();
   }
+
+  /* 넓은 화면에서 보고서를 접으면 시뮬레이션이 화면 전체를 씁니다. 쓰던 답과 기록은 그대로 남습니다. */
+  let top = 0;
+  function fold(on) {
+    if (on) top = $('rForm').scrollTop;
+    $('viewer').classList.toggle('fold', on);
+    $('rFold').setAttribute('aria-expanded', !on);
+    drawFold();
+    if (!on) { $('rForm').scrollTop = top; if (jump) follow(); }
+  }
+  const drawFold = () => { $('rFold').textContent = $('viewer').classList.contains('fold') ? `보고서 열기 (기록 ${d.rows.length}개)` : '보고서 접기'; };
 
   /* 방법별로 나눈 보고서(form.sections): 시뮬레이션에서 방법을 바꾸면 보고서도 그 부분으로 옮깁니다. */
   function follow() {
@@ -127,6 +138,7 @@ const Report = (() => {
       $('rBasics').replaceChildren(...basicItems(form.basics));
     }
     $('tabRep').textContent = `보고서 (기록 ${d.rows.length})`;
+    drawFold();
     lock();
   }
   function drawLast() {
@@ -140,7 +152,7 @@ const Report = (() => {
   function add() {
     if (!last) return;
     const miss = qs.find(q => q.group === PREDICT && !q.optional && !(d.answers[q.n] || '').trim());
-    if (miss) { show('rep'); say(''); hold = Date.now() + 5000; $('rLast').textContent = `보고서 ${miss.n}번 예상을 먼저 쓰면 기록할 수 있어요.`; $('rq' + miss.n).focus(); return; }
+    if (miss) { fold(false); show('rep'); say(''); hold = Date.now() + 5000; $('rLast').textContent = `보고서 ${miss.n}번 예상을 먼저 쓰면 기록할 수 있어요.`; $('rq' + miss.n).focus(); return; }
     if (d.rows.length >= 30) { $('rLast').textContent = '기록은 30회까지 할 수 있어요. 필요 없는 기록을 지워 주세요.'; return; }
     d.rows.push(last); d.locked = true; if (!live) last = null; save(); drawRows(); drawLast();
     if (live) { hold = Date.now() + 2500; $('rLast').textContent = `${d.rows.length}회 기록했어요. 조건을 바꿔 다시 실험해 보세요.`; }
@@ -206,6 +218,7 @@ const Report = (() => {
   $('rAdd').addEventListener('click', add);
   $('rForm').addEventListener('submit', submit);
   $('rReset').addEventListener('click', reset);
+  $('rFold').addEventListener('click', () => fold(!$('viewer').classList.contains('fold')));
   $('tabSim').addEventListener('click', () => show('sim'));
   $('tabRep').addEventListener('click', () => show('rep'));
   return { enabled, open, close };
