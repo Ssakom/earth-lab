@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>암석 나이 구하기 2: 절대연령</title>
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#17133b;--sub:#565273;--line:#d5d3e2;--soft:#f1f0f7;--mark:#c2410c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:24px;line-height:1.2;font-weight:900;margin:0}
+h2{font-size:17px;line-height:1.3;font-weight:900;margin:0}
+p{margin:0}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.lead{margin:0 0 12px;max-width:70ch}
+button{font:inherit;color:inherit;cursor:pointer}
+.tabs button,.opts button,.btn{font-weight:700;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;background:#fff}
+.tabs button[aria-pressed=true],.opts button[aria-pressed=true],.btn.main{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+:is(button,input,summary):focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}
+.stage,.side{display:grid;gap:14px}
+.sec{display:block;width:100%;height:340px;border-radius:8px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}.opts button{flex:1 1 auto;padding:0 8px}
+.row{display:flex;gap:8px}.row .btn{flex:1;padding:0 8px}
+.cap{font-weight:700;font-size:15px;margin-bottom:4px}
+.small{font-size:14px;line-height:1.45;color:var(--sub)}
+.msg{font-weight:700;font-size:15px;min-height:23px}.msg.good{color:#17663a}.msg.bad{color:#a3330a}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub)}
+.key i{display:inline-block;width:18px;height:13px;border:1px solid var(--ink);margin-right:5px;vertical-align:-1px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font-size:15px}
+dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--mark)}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary::before{content:"+";width:1.2em;font-weight:900}details[open]>summary::before{content:"−"}
+details ul{margin:0 0 10px;padding-left:1.2em}details li{margin-bottom:5px;max-width:68ch}
+.more{margin-top:22px;font-size:15px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr);gap:14px}.sec{height:250px}.tabs button{flex:1;padding:0 4px;font-size:15px;line-height:1.2}}
+.atoms{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+.atoms canvas,#curve{display:block;width:100%;height:290px}
+.key b{font-weight:900}.key .p{color:#c2410c}.key .q{color:#1f6fd0}
+.iso{display:grid;grid-template-columns:1fr 1fr;gap:6px}.iso button{line-height:1.25;padding:5px 4px;font-size:15px}
+.iso small{display:block;font-weight:500;font-size:13px}
+.samples{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.samples button{text-align:left;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;line-height:1.35}
+.samples button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.samples b{display:block}.samples span{font-size:14px;color:var(--sub)}
+.ans{display:flex;gap:8px;align-items:center}
+.ans input{flex:1;width:100%;font:inherit;color:inherit;border:1.5px solid #77738f;border-radius:6px;padding:0 10px;min-height:44px}
+.ctl label,.lab{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.lab{display:block;margin-bottom:4px}
+.log{list-style:none;margin:0;padding:0;font-size:15px}.log li{border-top:1px solid var(--line);padding:8px 0}.log b{display:block}
+#cSec{cursor:pointer}
+@media(max-width:700px){.atoms{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.atoms canvas{height:210px}#curve{height:220px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>암석 나이 구하기 2: 절대연령</h1>
+  <div class="tabs">
+    <button type="button" data-tab="decay">붕괴 관찰</button>
+    <button type="button" data-tab="age">암석 나이 재기</button>
+    <button type="button" data-tab="range">지층의 나이 범위</button>
+  </div>
+  <p class="lead" id="lead"></p>
+
+  <div class="grid" data-only="decay">
+    <div class="stage">
+      <div class="atoms"><canvas id="cAtoms" role="img"></canvas><canvas id="cGraph" role="img"></canvas></div>
+      <p class="key"><span class="p"><b>●</b> 모원소 <b id="nP"></b>개</span><span class="q"><b>○</b> 자원소 <b id="nQ"></b>개</span><span>지난 시간 <b id="tNow"></b></span></p>
+      <dl><dt>모원소가 처음의 ½이 된 때</dt><dd id="h1"></dd><dt>모원소가 처음의 ¼이 된 때</dt><dd id="h2"></dd><dt>모원소가 처음의 ⅛이 된 때</dt><dd id="h3"></dd></dl>
+    </div>
+    <div class="side">
+      <div><p class="lab">방사성 동위원소</p><div class="opts iso" id="iso"></div></div>
+      <div><p class="lab">처음 모원소의 수</p><div class="opts" id="n0"><button type="button" data-v="100">100개</button><button type="button" data-v="400">400개</button><button type="button" data-v="1600">1600개</button></div></div>
+      <div><p class="lab">온도와 압력</p><div class="opts" id="env"><button type="button" data-v="0">지표</button><button type="button" data-v="1">땅속 깊은 곳</button></div></div>
+      <button type="button" class="btn main" id="run">시간 흘려보내기</button>
+    </div>
+  </div>
+
+  <div class="grid" data-only="age">
+    <div class="stage">
+      <div class="samples" id="samples"></div>
+      <div><h2>모원소의 양 변화</h2><canvas id="curve" role="img"></canvas>
+        <div class="ctl"><label for="cur">그래프에서 읽기 <output id="curO"></output></label><input type="range" id="cur" min="0" max="700" step="1"></div></div>
+    </div>
+    <div class="side">
+      <div><p class="lab">측정할 방사성 동위원소</p><div class="opts iso" id="iso2"></div></div>
+      <dl id="meas"></dl>
+      <p class="msg bad" id="mBad" role="status"></p>
+      <form id="aForm"><label class="lab" for="aIn">계산한 나이</label><div class="ans"><input id="aIn" inputmode="decimal" autocomplete="off"><span id="aUnit"></span><button class="btn main">확인</button></div></form>
+      <p class="msg" id="aMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="grid" data-only="range">
+    <div class="stage"><canvas class="sec" id="cSec" role="img"></canvas><ul class="log" id="log" aria-live="polite"></ul></div>
+    <div class="side">
+      <div class="opts" id="secs" role="group" aria-label="단면도 고르기"></div>
+      <div><p class="lab" id="left"></p><div class="opts" id="take"></div></div>
+      <p class="small">우라늄 235의 양을 잽니다. 반감기는 7억 년입니다.</p>
+      <form id="bForm"><p class="lab" id="bLab"></p><div class="ans"><input id="b1" inputmode="decimal" autocomplete="off" aria-label="더 오래된 쪽 (억 년 전)"><span>~</span><input id="b2" inputmode="decimal" autocomplete="off" aria-label="더 젊은 쪽 (억 년 전)"><span>억 년 전</span></div>
+        <div class="row" style="margin-top:8px"><button class="btn main">확인</button><button type="button" class="btn" id="again">시료 다시 캐기</button></div></form>
+      <p class="msg" id="bMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="more"><details><summary>이 모형이 실제와 다른 점</summary><ul>
+    <li>광물이 만들어질 때 자원소는 없었고, 그 뒤 모원소와 자원소가 드나들지 않았다고 보았습니다. 실제 측정에서는 이런 영향을 따로 바로잡습니다.</li>
+    <li>실제 암석에 든 원자는 훨씬 많습니다. 화면에서는 많아야 1600개만 보여 줍니다.</li>
+    <li>우라늄은 여러 단계를 거쳐 납이 됩니다. 칼륨 40은 일부만 아르곤 40이 되고 대부분 칼슘 40이 되어, 나이를 잴 때는 이 비율까지 계산합니다. 그래서 "암석 나이 재기"에서는 칼륨을 뺐습니다.</li>
+    <li>탄소 14는 자원소인 질소 대신, 살아 있을 때의 양과 비교해 남은 비율을 구합니다. 여기서는 처음 양에 대한 비율로 나타냈습니다.</li>
+    <li>"암석 나이 재기"의 측정값은 나이로 계산해 만든 값입니다. 대이작도 암석과 운석의 나이는 알려진 값을 어림해 썼고, 나머지 시료와 단면도는 만든 것입니다.</li></ul></details></div>
+</div>
+<script src="../strata/section.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),$$=q=>document.querySelectorAll(q);
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const say=(id,t,c)=>{$(id).textContent=t;$(id).className='msg '+(c||'')};
+const INK='#17133b',SUB='#565273',GRID='#e4e2ee',P='#c2410c',Q='#1f6fd0',E8=1e8;
+const LEAD={decay:'방사성 동위원소의 원자는 언제 붕괴할지 하나하나 알 수 없습니다. 여러 개를 모아 놓으면 규칙이 보이는지 조건을 바꿔 확인해 보세요.',
+  age:'나이를 모르는 시료를 고르고, 알맞은 동위원소로 재어 나이를 계산해 보세요. 어떤 동위원소는 시료의 나이를 재는 데 맞지 않습니다.',
+  range:'퇴적암은 쌓인 때를 직접 재기 어렵습니다. 시료를 캐서 표시된 지층이 언제 쌓였는지 범위를 좁혀 보세요.'};
+const ISO=[{id:'U238',n:'우라늄 238',to:'납 206',T:45e8,t:'45억 년'},{id:'U235',n:'우라늄 235',to:'납 207',T:7e8,t:'7억 년'},{id:'K40',n:'칼륨 40',to:'아르곤 40 등',T:13e8,t:'13억 년'},{id:'Rb87',n:'루비듐 87',to:'스트론튬 87',T:492e8,t:'492억 년'},{id:'C14',n:'탄소 14',to:'질소 14',T:5730,t:'5730년'}];
+const fmt=y=>{if(y>=E8)return(y/E8>=100?Math.round(y/E8):+(y/E8).toFixed(1))+'억 년';y=Math.round(y/10)*10;return y>=1e4?`${Math.floor(y/1e4)}만 ${y%1e4||''}년`.replace(' 년','년'):y+'년'};
+const FONT=(s,w=500)=>`${w} ${s}px "Gothic A1","Malgun Gothic",sans-serif`;
+const S={tab:'decay',iso:1,n0:1600,env:0,sm:0,iso2:null,cur:0,sec:0};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function ctx(id){const c=$(id),b=c.getBoundingClientRect(),d=devicePixelRatio||1;if(!b.width)return null;c.width=Math.round(b.width*d);c.height=Math.round(b.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:b.width,h:b.height}}
+function axes(o,xs,xl,yl){                       // xs: [위치 0~1, 글자]
+  const {x,w,h}=o,a={l:40,r:14,t:26,b:42},X=v=>a.l+v*(w-a.l-a.r),Y=v=>a.t+(1-v)*(h-a.t-a.b);
+  x.font=FONT(12);x.lineWidth=1;x.fillStyle=SUB;x.textAlign='right';for(const v of [0,.25,.5,.75,1]){x.strokeStyle=GRID;x.beginPath();x.moveTo(X(0),Y(v));x.lineTo(X(1),Y(v));x.stroke();x.fillText(yl(v),a.l-6,Y(v)+4)}
+  x.textAlign='center';for(const [v,t] of xs){x.strokeStyle=GRID;x.beginPath();x.moveTo(X(v),Y(0));x.lineTo(X(v),Y(1));x.stroke();x.fillText(t,X(v),h-a.b+17)}
+  x.fillText(xl,X(.5),h-6);return{X,Y}}
+
+/* ---------- 붕괴 관찰 ---------- 원자마다 붕괴할 때를 지수분포에서 뽑습니다. 온도와 압력은 결과에 들어가지 않습니다. */
+const END=5,SEC=calm?.4:9;let life=[],order=[],t=0,going=false,last=0,old=null;
+function fresh(){life=Array.from({length:S.n0},()=>-Math.log2(1-Math.random()));order=[...life].sort((a,b)=>a-b);t=0;going=false}
+const gone=t=>{let a=0,b=order.length;while(a<b){const m=a+b>>1;order[m]<=t?a=m+1:b=m}return a};
+const when=f=>order[Math.ceil(S.n0*(1-f))-1];
+const round=v=>{const T=ISO[S.iso].T,u=10**(Math.floor(Math.log10(T))-1);return Math.round(v*T/u)*u};
+function drawDecay(){
+  const I=ISO[S.iso],g=gone(t),a=ctx('cAtoms');
+  $('nP').textContent=S.n0-g;$('nQ').textContent=g;$('tNow').textContent=t?fmt(round(t)):'0년';
+  [.5,.25,.125].forEach((f,i)=>$('h'+(i+1)).textContent=t>=when(f)?fmt(round(when(f))):'–');
+  $('run').textContent=going?'멈추기':t>=END?'새로 실험하기':t?'이어서 보내기':'시간 흘려보내기';
+  for(const [k,v] of [['iso',S.iso],['n0',S.n0],['env',S.env]])$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===v));
+  if(!a)return;
+  {const {x,w,h}=a,n=Math.sqrt(S.n0),c=Math.min(w,h)/n,ox=(w-c*n)/2,oy=(h-c*n)/2;for(let i=0;i<S.n0;i++){x.beginPath();x.arc(ox+(i%n+.5)*c,oy+(Math.floor(i/n)+.5)*c,c*.36,0,7);if(life[i]>t){x.fillStyle=P;x.fill()}else{x.fillStyle='#cfe2f7';x.fill();if(c>5){x.strokeStyle=Q;x.lineWidth=Math.min(1.5,c*.12);x.stroke()}}}
+   $('cAtoms').setAttribute('aria-label',`모원소 ${S.n0-g}개, 자원소 ${g}개`)}
+  const o=ctx('cGraph'),{X,Y}=axes(o,[0,1,2,3,4,5].map(i=>[i/5,fmt(i*I.T).replace(/억? ?년$/,'')||'0']),`지난 시간 (${I.T>=E8?'억 년':'년'})`,v=>Math.round(v*S.n0)),x=o.x;
+  x.textAlign='left';x.fillStyle=SUB;x.font=FONT(13,700);x.fillText('남은 모원소의 수',4,14);
+  const line=(od,n,T,te,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();let k=0;x.moveTo(X(0),Y(1));for(let i=0;i<=300;i++){const q=te*i/300;while(k<n&&od[k]<=q)k++;const u=q*T/I.T/END;if(u>1)break;x.lineTo(X(u),Y(1-k/n))}x.stroke()};
+  if(old&&old.iso===S.iso)line(old.order,old.n,I.T,END,'#a7a3bd',2);
+  if(t)line(order,S.n0,I.T,t,P,3);
+  if(old&&old.iso===S.iso){x.textAlign='right';x.fillStyle=SUB;x.font=FONT(12);x.fillText('회색: 앞의 실험',X(1),14)}
+  $('cGraph').setAttribute('aria-label',`시간에 따라 남은 모원소의 수. 지금 ${S.n0-g}개`);
+}
+const keep=()=>{if(t>=END)old={iso:S.iso,n:S.n0,order}};
+$('run').addEventListener('click',()=>{if(going)going=false;else{if(t>=END){keep();fresh()}going=true;last=performance.now();requestAnimationFrame(step)}drawDecay()});
+function step(now){if(!going||S.tab!=='decay')return;t=Math.min(END,t+Math.max(0,now-last)/1000*END/SEC);last=now;if(t>=END)going=false;drawDecay();if(going)requestAnimationFrame(step)}
+for(const k of ['iso','n0','env'])$(k).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||+b.dataset.v===S[k])return;keep();S[k]=+b.dataset.v;fresh();drawDecay()});
+const isoBtn=(I,v)=>{const b=el('button','',I.n);b.type='button';b.dataset.v=v;b.append(el('small','','→ '+I.to));return b};
+$('iso').append(...ISO.map(isoBtn));
+
+/* ---------- 암석 나이 재기 ---------- */
+const SM=[
+  {n:'화강암',d:'마그마가 식어 굳은 암석',age:14e8,has:['U238','U235','Rb87']},
+  {n:'숯',d:'화산재 속에 묻힌 나무',age:17190,has:['C14']},
+  {n:'운석',d:'태양계가 생길 때 만들어진 돌',age:45e8,has:['U238','U235','Rb87']},
+  {n:'대이작도의 변성암',d:'우리나라에서 가장 오래된 암석',age:25.1e8,has:['U238','U235','Rb87']}
+];
+const okAge=SM.map(()=>false),USE=[0,1,3,4];
+function measure(){                              // bad: 잴 수 없는 까닭
+  if(S.iso2===null)return null;const s=SM[S.sm],I=ISO[S.iso2];
+  if(!s.has.includes(I.id))return I.id==='C14'?{I,bad:'탄소 14가 남아 있지 않아 잴 수 없어요.'}:{I,bad:`이 시료에는 ${I.n}이 들어 있지 않아 잴 수 없어요.`};
+  const p=2**(-s.age/I.T)*100;return{I,p:p<10?+p.toFixed(2):+p.toFixed(1)};
+}
+const pc=v=>v<10?v.toFixed(2):v.toFixed(1);
+function drawAge(){
+  const m=measure(),s=SM[S.sm],wood=S.sm===1;
+  $('samples').replaceChildren(...SM.map((q,i)=>{const b=el('button');b.type='button';b.setAttribute('aria-pressed',i===S.sm);b.append(el('b','',q.n+(okAge[i]?' ✓':'')),el('span','',q.d));b.addEventListener('click',()=>{S.sm=i;S.iso2=null;S.cur=0;$('aIn').value='';say('aMsg','');drawAge();$('samples').children[i].focus()});return b}));
+  $('iso2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.iso2));
+  const good=m&&!m.bad,rows=good?[['반감기',m.I.t],['남은 모원소',pc(m.p)+'%'],...(m.I.id==='C14'?[]:[['생긴 자원소',pc(100-m.p)+'%'],['모원소 : 자원소','1 : '+((100-m.p)/m.p<1?((100-m.p)/m.p).toFixed(3):+((100-m.p)/m.p).toFixed(1))]])]:[['측정','동위원소를 골라 주세요']];
+  $('meas').hidden=!!m?.bad;$('meas').replaceChildren(...rows.flatMap(r=>[el('dt','',r[0]),el('dd','',r[1])]));
+  $('mBad').textContent=m?.bad||'';$('mBad').hidden=!m?.bad;$('aForm').hidden=!good;$('aUnit').textContent=wood?'년':'억 년';
+  $('cur').value=S.cur;const n=S.cur/100,y=2**-n*100;$('curO').textContent=`반감기 ${n.toFixed(2)}번, 모원소 ${pc(y)}%`;$('cur').setAttribute('aria-valuetext',$('curO').textContent);
+  const o=ctx('curve');if(!o)return;const {X,Y}=axes(o,[0,1,2,3,4,5,6,7].map(i=>[i/7,i]),'반감기가 지난 횟수 (번)',v=>v*100),x=o.x;
+  x.textAlign='left';x.fillStyle=SUB;x.font=FONT(13,700);x.fillText('남은 모원소 (%)',4,14);
+  x.strokeStyle=P;x.lineWidth=3;x.beginPath();for(let i=0;i<=140;i++)x.lineTo(X(i/140),Y(2**(-i/20)));x.stroke();
+  x.strokeStyle=INK;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(X(0),Y(y/100));x.lineTo(X(n/7),Y(y/100));x.lineTo(X(n/7),Y(0));x.stroke();x.setLineDash([]);x.fillStyle=INK;x.beginPath();x.arc(X(n/7),Y(y/100),6,0,7);x.fill();
+  $('curve').setAttribute('aria-label','반감기가 지난 횟수에 따라 남은 모원소의 비율 그래프');
+}
+$('iso2').append(...USE.map(i=>isoBtn(ISO[i],i)));
+$('iso2').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.iso2=+b.dataset.v;got=null;say('aMsg','');$('aIn').value='';drawAge()}});
+$('cur').addEventListener('input',e=>{S.cur=+e.target.value;drawAge()});
+const num=v=>{const s=v.replace(/[,\s억년]/g,'');return s===''?NaN:Number(s)};let got=null;
+$('aForm').addEventListener('submit',e=>{e.preventDefault();const s=SM[S.sm],m=measure(),v=num($('aIn').value);if(!Number.isFinite(v)||v<=0)return say('aMsg','나이를 숫자로 써 주세요.','bad');
+  const y=S.sm===1?v:v*E8,r=Math.abs(y/s.age-1);
+  if(r<=.05){okAge[S.sm]=true;got={sm:S.sm,iso:S.iso2,v:fmt(y)};say('aMsg',`맞아요. ${s.n}의 나이는 약 ${fmt(s.age)}입니다.`,'good');drawAge()}
+  else{got=null;const small=m.p>90;say('aMsg',small?'값이 맞지 않아요. 붕괴한 양이 너무 적어 정확히 읽기 어려운 동위원소예요. 다른 것으로도 재어 보세요.':r<=.25?'거의 맞았어요. 그래프에서 측정한 비율에 더 가까이 맞춰 보세요.':'값이 맞지 않아요. 반감기가 몇 번 지났는지 다시 확인해 보세요.','bad')}});
+$('aIn').addEventListener('input',()=>{got=null});
+
+/* ---------- 지층의 나이 범위 ---------- */
+const d=(id,rock)=>({t:'dep',id,rock}),q=(id,cx,s)=>({t:'int',id,cx,s}),ERO={t:'ero'};
+const SECS=[
+  {ev:[d('나','sand'),d('다','shale'),q('Q',28,.25),ERO,d('가','sand'),d('라','lime'),q('P',72,-.2)],age:{Q:21e8,P:7e8},grain:{나:'30억, 27억, 32억 년',가:'21억, 30억, 27억 년'},goal:'가',ans:[21,7],max:2},
+  {ev:[d('라','shale'),q('P',17,.15),ERO,d('나','cong'),d('가','lime'),q('R',50,-.15),ERO,d('다','sand'),d('마','shale'),q('Q',83,.1)],age:{P:28e8,R:14e8,Q:3.5e8},grain:{나:'28억, 33억, 30억 년',다:'14억, 28억, 33억 년'},goal:'다',ans:[14,3.5],max:2}
+];
+const taken=[[],[]],okSec=[false,false],bTry=[0,0];let pickAt=null;
+const nm=(s,id)=>s.age[id]?`화성암 ${id}`:`지층 ${id}`;
+function result(s,id){
+  if(s.age[id])return`우라늄 235가 처음 양의 ${+(2**(-s.age[id]/7e8)*100).toFixed(2)}% 남아 있음`;
+  if(s.grain[id])return`알갱이마다 나이가 다름: ${s.grain[id]}`;
+  return'우라늄이 든 광물이 거의 없어 잴 수 없음';
+}
+function take(id){const i=S.sec,s=SECS[i];if(!id||id==='base'||okSec[i]||taken[i].includes(id)||taken[i].length>=s.max)return;taken[i].push(id);say('bMsg','');drawRange()}
+function drawRange(){
+  const i=S.sec,s=SECS[i],T=taken[i],ids=s.ev.filter(e=>e.id).map(e=>e.id).sort();
+  $('secs').replaceChildren(...SECS.map((_,j)=>{const b=el('button','',`단면도 ${j+1}${okSec[j]?' ✓':''}`);b.type='button';b.setAttribute('aria-pressed',j===i);b.addEventListener('click',()=>{S.sec=j;$('b1').value=$('b2').value='';say('bMsg','');drawRange()});return b}));
+  $('left').textContent=`캘 곳 고르기 (남은 횟수 ${s.max-T.length}번)`;
+  $('take').replaceChildren(...ids.map(id=>{const b=el('button','btn',id);b.type='button';b.setAttribute('aria-label',nm(s,id)+' 시료 캐기');b.setAttribute('aria-pressed',T.includes(id));b.disabled=okSec[i]||(!T.includes(id)&&T.length>=s.max);b.addEventListener('click',()=>take(id));return b}));
+  $('log').replaceChildren(...(T.length?T.map(id=>{const li=el('li');li.append(el('b','',nm(s,id)),result(s,id));return li}):[el('li','','단면도에서 암석을 누르거나 오른쪽 이름을 눌러 시료를 캐 보세요.')]));
+  $('bLab').textContent=`지층 ${s.goal}가 쌓인 때`;$('again').disabled=okSec[i]||!T.length;$('bForm').querySelector('.main').disabled=okSec[i];
+  if(okSec[i]){$('b1').value=s.ans[0];$('b2').value=s.ans[1];say('bMsg',`맞아요. 지층 ${s.goal}는 ${s.ans[0]}억 년 전과 ${s.ans[1]}억 년 전 사이에 쌓였어요.`,'good')}
+  const r=Section.draw($('cSec'),s.ev,Object.fromEntries(ids.map(id=>[id,id===s.goal?id+' ★':id])));if(r)pickAt=r.pick;
+  $('cSec').setAttribute('aria-label',`지질 단면도 ${i+1}. 나이를 알아낼 지층은 ${s.goal}`);
+}
+$('cSec').addEventListener('click',e=>take(pickAt?.(e.clientX,e.clientY)));
+$('again').addEventListener('click',()=>{taken[S.sec]=[];say('bMsg','');drawRange()});
+$('bForm').addEventListener('submit',e=>{e.preventDefault();const i=S.sec,s=SECS[i],v=[num($('b1').value),num($('b2').value)].sort((a,b)=>b-a);
+  if(!v.every(x=>Number.isFinite(x)&&x>=0))return say('bMsg','두 칸 모두 숫자로 써 주세요.','bad');
+  const need=Object.keys(s.age).filter(k=>s.ans.includes(s.age[k]/E8));bTry[i]++;
+  if(!need.every(k=>taken[i].includes(k)))return say('bMsg','캔 시료만으로는 범위를 정할 수 없어요. 이 지층 바로 전과 바로 뒤에 생긴 화성암을 찾아 다시 캐 보세요.','bad');
+  if(v.every((x,j)=>Math.abs(x/s.ans[j]-1)<=.03)){okSec[i]=true;drawRange()}else say('bMsg','시료는 잘 골랐어요. 화성암의 나이를 다시 계산해 보세요.','bad')});
+
+/* ---------- 공통 ---------- */
+const paint=()=>({decay:drawDecay,age:drawAge,range:drawRange})[S.tab]();
+function sync(){$$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));$$('[data-only]').forEach(e=>e.hidden=e.dataset.only!==S.tab);$('lead').textContent=LEAD[S.tab];paint()}
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{S.tab=b.dataset.tab;going=false;sync()}));
+let w=0;new ResizeObserver(()=>{if(innerWidth!==w){w=innerWidth;paint()}}).observe(document.body);
+fresh();sync();document.fonts?.ready.then(paint);
+
+/* 모음웹 안에서 열렸을 때 지금 값을 보고서 칸으로 보냅니다. */
+const PART={decay:'붕괴 관찰',age:'암석 나이 재기',range:'지층의 나이 범위'};
+function report(){
+  if(S.tab==='decay'){if(t<END)return{note:'시간을 끝까지 흘려보내면 기록할 수 있어요.'};
+    const I=ISO[S.iso],[a,b,c]=[.5,.25,.125].map(f=>fmt(round(when(f)))),env=S.env?'땅속 깊은 곳':'지표';
+    return{values:{kind:'붕괴 관찰',cond:`${I.n}, 처음 ${S.n0}개, ${env}`,res:`½이 된 때 ${a}, ¼이 된 때 ${b}, ⅛이 된 때 ${c}`,iso:I.n,n0:S.n0,env,a,b,c}}}
+  if(S.tab==='age'){const m=measure(),s=SM[S.sm];if(!m)return{note:'시료와 동위원소를 골라 재어 보세요.'};
+    if(m.bad)return{values:{kind:'암석 나이 재기',cond:`${s.n}, ${m.I.n}`,res:'잴 수 없음',sm:s.n,iso:m.I.n,p:'–',age:'잴 수 없음',ok:false}};
+    if(!got||got.sm!==S.sm||got.iso!==S.iso2)return{note:'나이를 계산해 맞히면 기록할 수 있어요.'};
+    return{values:{kind:'암석 나이 재기',cond:`${s.n}, ${m.I.n}, 남은 모원소 ${pc(m.p)}%`,res:got.v,sm:s.n,iso:m.I.n,p:pc(m.p)+'%',age:got.v,ok:true}}}
+  const i=S.sec,s=SECS[i];if(!okSec[i])return{note:'지층이 쌓인 때의 범위를 맞히면 기록할 수 있어요.'};
+  const from=taken[i].map(id=>nm(s,id)).join(', '),r=`${s.ans[0]}억~${s.ans[1]}억 년 전`;
+  return{values:{kind:'지층의 나이 범위',cond:`단면도 ${i+1}, ${from}`,res:`지층 ${s.goal}: ${r}`,sec:i+1,from,goal:'지층 '+s.goal,range:r,tries:bTry[i]}};
+}
+if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,part:PART[S.tab],values:null,...report()},'*'),250);
+}
+</script>
+</body>
+</html>
