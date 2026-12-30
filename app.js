@@ -8,7 +8,7 @@
       <path d="M329 91C262 122 280 134 372 104S482 38 411 60" fill="none" stroke="#f7dca8" stroke-width="8" stroke-linecap="round"/>`,
     'earth-system': `<g fill="#fff"><path d="M300 78a24 24 0 0 1 6-47a36 36 0 0 1 68-7a28 28 0 0 1 42 20a18 18 0 0 1 2 34Z"/><path d="M462 76a14 14 0 0 1 4-27a22 22 0 0 1 41-3a17 17 0 0 1 22 30Z" opacity=".75"/></g>`,
     earth: `<g fill="none" stroke-width="15"><path d="M60 260C190 240 220 50 330 50S450 130 720 90" stroke="#b56f33"/><path d="M90 290C220 270 240 80 335 80S450 160 720 120" stroke="#f0c48a"/><path d="M120 320C250 300 260 110 338 110S450 190 720 150" stroke="#8c4f22"/></g>`,
-    science2: `<g fill="none" stroke="#d9603c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(180 0)"><path d="M60 118H40A38 38 0 0 1 40 42H110A38 38 0 0 1 118 117"/><path d="M138 101L117 117L139 133"/></g><g transform="translate(370 0)"><path d="M60 118H40A38 38 0 0 1 40 42H110A38 38 0 0 1 118 117"/><path d="M96 102L118 117L98 134"/></g></g>`,
+    science2: `<g fill="none" stroke="#d9603c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(180 0)"><path d="M60 118H40A38 38 0 0 1 40 42H110A38 38 0 0 1 118 117"/><path d="M138 101L117 117L139 133"/></g><g transform="translate(370 0)"><path d="M60 118H40A38 38 0 0 1 40 42H110A38 38 0 0 1 118 117"/><path d="M138 101L117 117L139 133"/></g></g>`,
     science1: `<circle cx="420" cy="230" r="190" fill="#ffd977"/><circle cx="420" cy="230" r="120" fill="#fff0bd"/>`
   };
   const EDGE = 'M0 30V16C130 2 260 4 400 14S690 28 830 14S1090 2 1200 12V30Z';
@@ -51,6 +51,27 @@
     $('jump').append(d);
   });
 
+  // 과목 메뉴: 아래로 내리면 숨고, 위로 조금 올리면 나타납니다.
+  const dock = $('dock');
+  [...$('jump').querySelectorAll('a')].forEach(a => dock.append(a.cloneNode(true)));
+  let lastY = 0, mute = 0;           // mute: 과목이나 목록으로 바로 옮겨 갈 때는 메뉴가 나타나지 않게 합니다.
+  const hideDock = () => { dock.classList.add('off'); mute = Date.now() + 400; };
+  dock.addEventListener('click', e => { if (e.target.closest('a')) { hideDock(); e.target.blur(); } });
+  $('jump').addEventListener('click', hideDock);
+  addEventListener('scroll', () => {
+    if ($('home').hidden) return;
+    const y = Math.min(Math.max(scrollY, 0), document.documentElement.scrollHeight - innerHeight), d = y - lastY;
+    if (y < $('jump').offsetTop + $('jump').offsetHeight) dock.classList.add('off');   // 원래 메뉴가 보이는 곳
+    else if (Date.now() < mute) { /* 바로 가기로 옮기는 중 */ }
+    else if (Math.abs(d) < 6) return;                                                  // 작은 흔들림은 모아서 봅니다.
+    else dock.classList.toggle('off', d > 0);
+    lastY = y;
+    if (!dock.classList.contains('off')) {
+      const at = [...document.querySelectorAll('.layer')].filter(l => l.getBoundingClientRect().top < innerHeight / 3).pop()?.id;
+      dock.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + at));
+    }
+  }, { passive: true });
+
   // 주소의 # 뒤 이름으로 실험이나 과목을 엽니다.
   let homeY = 0;
   function route() {
@@ -61,6 +82,7 @@
     $('frame').replaceChildren();
     document.title = (x ? x.title + ' | ' : '') + '지구과학 시뮬레이션 탐구';
     Report.close();
+    hideDock();
     if (x) {
       const f = el('iframe'); f.title = x.title; f.src = `sims/${x.id}/index.html`;
       $('frame').append(f); $('simTitle').textContent = x.title;
