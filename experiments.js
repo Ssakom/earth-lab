@@ -60,5 +60,12 @@ const EXPERIMENTS = [
     subjects: ['earth'],
     question: '줄어드는 원자로 몇억 년 전을 어떻게 잴까?',
     controls: ['동위원소 종류', '원자 수', '온도와 압력', '시료를 캘 곳']
+  },
+  {
+    id: 'cannon',
+    title: '뉴턴의 대포: 인공위성과 달',
+    subjects: ['science1'],
+    question: '달과 인공위성은 왜 땅으로 떨어지지 않을까?',
+    controls: ['쏘는 속력', '대포의 높이', '중력 끄기']
   }
 ];
