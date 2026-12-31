@@ -67,5 +67,12 @@ const EXPERIMENTS = [
     subjects: ['science1'],
     question: '달과 인공위성은 왜 땅으로 떨어지지 않을까?',
     controls: ['쏘는 속력', '대포의 높이', '중력 끄기']
+  },
+  {
+    id: 'greenhouse',
+    title: '온실효과와 복사 평형',
+    subjects: ['science2'],
+    question: '온실 기체가 늘어나면 지구는 왜 더워질까?',
+    controls: ['처음 온도', '대기', '온실 기체의 양']
   }
 ];
