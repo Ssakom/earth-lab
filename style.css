@@ -130,3 +130,8 @@ nav a{font-weight:700;padding:10px 0;min-height:44px;text-underline-offset:5px;t
 .feed{padding:14px 18px;border-radius:6px;background:#ffe9ad;color:#331a00}
 .feed .small{margin:8px 0 0;color:#5a3d0c}
 .model{margin-top:10px;padding:12px 16px;border-radius:6px;background:#dcf3e6}
+/* 넓은 화면: 제목 오른쪽, 아래 실험 그림의 오른쪽 끝에 맞춤. 좁은 화면: 과목 메뉴 아래 */
+@media(min-width:700px){
+  header{position:relative}
+  #toMine{position:absolute;top:calc(clamp(24px,4vw,44px) + 4px);right:max(4vw,16px);margin:0}
+}
