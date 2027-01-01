@@ -98,3 +98,35 @@ nav a{font-weight:700;padding:10px 0;min-height:44px;text-underline-offset:5px;t
   .has-report #rForm{width:100%}
   .has-report[data-tab=sim] #rForm,.has-report[data-tab=rep] .left{display:none}
 }
+
+/* 내 보고서 */
+#toMine{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:6px;background:#ffc43d;color:#331a00;font-weight:700;text-decoration:none}
+#toMine:hover{text-decoration:underline;text-underline-offset:4px}
+#mine .bar{position:sticky;top:0;z-index:2;background:#17133b}
+#mOut{margin-left:auto;font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:0 16px;border:1.5px solid #8f87cf;border-radius:6px;background:none;color:#fff;cursor:pointer;white-space:nowrap}
+#mine main{min-height:calc(100vh - 52px);background:#fff;color:#0c2740;padding:clamp(20px,4vw,40px) 16px 60px}
+#mForm,#mList{max-width:760px;margin:0 auto}
+#mForm{max-width:460px}
+#mForm label,#rForm .pair label{display:block;margin:12px 0 6px;font-weight:700;font-size:16px;line-height:1.5}
+#mForm input{display:block;width:100%;font:inherit;font-size:16px;color:inherit;background:#fff;border:1.5px solid #71879b;border-radius:6px;padding:10px 12px;min-height:44px}
+#mForm .go{width:100%}
+#mMsg{margin:12px 0;min-height:1.5em;font-size:16px;font-weight:700}
+#mMsg.bad{color:#b3261e}
+#mine :is(input,button,summary):focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+#mList details{border-top:2px solid #17133b;padding-bottom:6px}
+#mList details[open]{padding-bottom:28px}
+#mList summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:14px 0;cursor:pointer;list-style:none}
+#mList summary::-webkit-details-marker{display:none}
+#mList summary::before{content:"";flex:none;width:9px;height:9px;border:solid #17133b;border-width:0 3px 3px 0;transform:rotate(-45deg)}
+#mList [open]>summary::before{transform:rotate(45deg)}
+#mList summary b{font-size:19px}
+#mList summary span{font-size:15px;color:#40566a}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+#mList .tags i{font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:4px;background:#ffc43d;color:#331a00}
+#mList h3{margin:0 0 6px;font-family:inherit;font-size:16px;line-height:1.5;font-weight:700}
+#mList h4{margin:0 0 4px;font-size:15px;color:#1b6b4a}
+#mList .txt{margin:0;white-space:pre-wrap}
+#mList section{margin:20px 0}
+.feed{padding:14px 18px;border-radius:6px;background:#ffe9ad;color:#331a00}
+.feed .small{margin:8px 0 0;color:#5a3d0c}
+.model{margin-top:10px;padding:12px 16px;border-radius:6px;background:#dcf3e6}

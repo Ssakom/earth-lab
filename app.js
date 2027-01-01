@@ -78,19 +78,24 @@
     const id = location.hash.slice(1), x = EXPERIMENTS.find(e => e.id === id);
     const wasOpen = !$('viewer').hidden;
     if (x && !wasOpen) homeY = scrollY;
-    $('home').hidden = !!x; $('viewer').hidden = !x;
+    const my = id === Mine.hash && Mine.enabled;
+    if (my && !$('home').hidden) homeY = scrollY;
+    const wasMine = !$('mine').hidden;
+    $('home').hidden = !!x || my; $('viewer').hidden = !x; $('mine').hidden = !my;
     $('frame').replaceChildren();
-    document.title = (x ? x.title + ' | ' : '') + '지구과학 시뮬레이션 탐구';
-    Report.close();
+    document.title = (x ? x.title + ' | ' : my ? '내 보고서 | ' : '') + '지구과학 시뮬레이션 탐구';
+    Report.close(); Mine.close();
     hideDock();
-    if (x) {
+    if (my) { Mine.open(); scrollTo(0, 0); }
+    else if (x) {
       const f = el('iframe'); f.title = x.title; f.src = `sims/${x.id}/index.html`;
       $('frame').append(f); $('simTitle').textContent = x.title;
       if (Report.enabled(id)) Report.open(id);
       scrollTo(0, 0); $('simTitle').focus();
     } else if (SUBJECTS.some(s => s.id === id)) $(id).scrollIntoView();
-    else if (wasOpen) scrollTo(0, homeY);
+    else if (wasOpen || wasMine) scrollTo(0, homeY);
   }
+  $('toMine').hidden = !Mine.enabled;
   addEventListener('hashchange', route);
   route();
 }

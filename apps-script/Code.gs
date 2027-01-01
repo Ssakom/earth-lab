@@ -3,7 +3,8 @@
    이 스크립트가 붙은 시트가 "설정 시트"이고, 학생 보고서는 학기별 기록 시트에 따로 쌓입니다. */
 
 const SETTINGS = '설정', QUESTIONS = '질문', VIEW = '보고서 보기';
-const FIXED = ['제출 시각', '학번', '최신', '기록표', '제출번호'];
+const MODEL = '모범답안', OPEN = '모범답안 공개', PASS = '비밀번호', TERMS = '학기 목록';
+const FIXED = ['제출 시각', '학번', '최신', '기록표', '제출번호'], FEED = '피드백';   // 피드백은 언제나 여섯째 열(F)입니다.
 
 const FIRST_QUESTIONS = [
   ['coriolis', '회전원판', 1, '실험 전', '예', '도는 판의 중심에서 구슬을 똑바로 굴리면 판 위에는 어떤 자국이 남을까? 그렇게 생각한 까닭도 써 보자.'],
@@ -88,6 +89,7 @@ function onOpen() {
     .addItem('새 학기 시트 만들기', 'newTerm')
     .addItem('새 실험 질문 넣기', 'addQuestions')
     .addItem('보고서 보기 탭 만들기', 'makeView')
+    .addItem('학생 비밀번호 새로 정하기', 'resetPassword')
     .addToUi();
 }
 
@@ -113,16 +115,59 @@ function setup() {
     s.setColumnWidth(3, 420);
   }
   if (!readSettings_()['기록 시트 주소']) newTerm();
+  prepare_();
 }
 
-/* 질문 탭에 아직 없는 실험의 질문만 아래에 덧붙입니다. 이미 있는 질문은 그대로 둡니다. */
+/* 모범답안, 비밀번호, 학기 목록 탭을 갖춥니다. 이미 있는 내용은 바꾸지 않습니다. */
+function prepare_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tab = (name, head, widths) => {
+    let t = ss.getSheetByName(name);
+    if (t) return t;
+    t = ss.insertSheet(name, ss.getNumSheets());
+    t.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    t.setFrozenRows(1);
+    widths.forEach((w, i) => t.setColumnWidth(i + 1, w));
+    return t;
+  };
+  const append = (t, rows) => {
+    if (!rows.length) return 0;
+    const at = t.getLastRow() + 1, need = at + rows.length - 1 - t.getMaxRows();
+    if (need > 0) t.insertRowsAfter(t.getMaxRows(), need);
+    t.getRange(at, 1, rows.length, rows[0].length).setValues(rows);
+    return at;
+  };
+  const qs = ss.getSheetByName(QUESTIONS).getDataRange().getDisplayValues().slice(1).filter(r => r[0].trim() && r[5].trim());
+
+  const m = tab(MODEL, ['실험 id', '실험 이름', '번호', '질문', '모범답안'], [90, 150, 50, 420, 620]);
+  const have = m.getDataRange().getDisplayValues().map(r => r[0].trim() + '|' + r[2].trim());
+  append(m, qs.filter(r => have.indexOf(r[0].trim() + '|' + r[2].trim()) < 0).map(r => [r[0], r[1], r[2], r[5], '']));
+  m.getRange('D:E').setWrap(true).setVerticalAlignment('top');
+
+  const o = tab(OPEN, ['실험 id', '실험 이름', '공개'], [90, 200, 70]);
+  const known = o.getDataRange().getDisplayValues().map(r => r[0].trim());
+  const fresh = qs.filter((r, i) => known.indexOf(r[0].trim()) < 0 && qs.findIndex(x => x[0].trim() === r[0].trim()) === i).map(r => [r[0], r[1], false]);
+  const at = append(o, fresh);
+  if (at) o.getRange(at, 3, fresh.length, 1).insertCheckboxes();
+
+  tab(PASS, ['학년도', '학번', '확인값', '정한 시각'], [90, 90, 320, 150]).getRange('A:B').setNumberFormat('@');
+  const t = tab(TERMS, ['학기', '기록 시트 주소'], [120, 620]), set = readSettings_();
+  t.getRange('A:A').setNumberFormat('@');
+  if (set['기록 시트 주소']) {
+    if (!t.getDataRange().getDisplayValues().some(r => r[1].trim() === set['기록 시트 주소'].trim())) append(t, [[set['현재 학기'], set['기록 시트 주소']]]);
+    buildView_(SpreadsheetApp.openByUrl(set['기록 시트 주소']));
+  }
+}
+
+/* 질문 탭에 아직 없는 실험의 질문만 아래에 덧붙입니다. 이미 있는 질문은 그대로 둡니다.
+   새 기능에 필요한 탭도 함께 갖추므로, 새 Code.gs를 붙여 넣은 뒤에는 이 메뉴 하나만 누르면 됩니다. */
 function addQuestions() {
   const ui = SpreadsheetApp.getUi();
   const q = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUESTIONS);
   if (!q) { ui.alert('"처음 설정하기"를 먼저 눌러 주세요.'); return; }
   const names = fillQuestions_(q);
-  if (names.length && readSettings_()['기록 시트 주소']) buildView_(SpreadsheetApp.openByUrl(readSettings_()['기록 시트 주소']));
-  ui.alert(names.length ? '질문을 넣었습니다: ' + names.join(', ') + '. 이제 모음웹에서 이 실험의 보고서를 받을 수 있습니다.' : '새로 넣을 질문이 없습니다.');
+  prepare_();
+  ui.alert((names.length ? '질문을 넣었습니다: ' + names.join(', ') + '.' : '새로 넣을 질문은 없습니다.') + ' 모범답안, 비밀번호, 학기 목록 탭도 준비되어 있습니다.');
 }
 
 function fillQuestions_(q) {
@@ -142,10 +187,26 @@ function newTerm() {
   const name = r.getResponseText().trim();
   if (r.getSelectedButton() !== ui.Button.OK || !name) return;
   const file = SpreadsheetApp.create('탐구 보고서 ' + name);
-  buildView_(file);
   writeSetting_('현재 학기', "'" + name);
   writeSetting_('기록 시트 주소', file.getUrl());
+  prepare_();
   ui.alert('이제 보고서가 "탐구 보고서 ' + name + '" 시트에 쌓입니다. 주소는 설정 탭에 있고, 이전 학기 시트는 그대로 남아 있습니다.');
+}
+
+/* 비밀번호를 잊은 학생에게 새 번호를 정해 줍니다. */
+function resetPassword() {
+  const ui = SpreadsheetApp.getUi();
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PASS)) { ui.alert('"새 실험 질문 넣기"를 먼저 눌러 주세요.'); return; }
+  const r = ui.prompt('학생 비밀번호 새로 정하기', '이번 학년도 학생의 학번을 써 주세요.', ui.ButtonSet.OK_CANCEL);
+  const no = r.getResponseText().trim();
+  if (r.getSelectedButton() !== ui.Button.OK || !no) return;
+  const year = year_(readSettings_()['현재 학기']);
+  if (!accounts_().some(a => a.year === year && a.no === no) && !hasReport_(no)) { ui.alert('학번 ' + no + '의 제출을 찾지 못했습니다. 학번을 확인해 주세요.'); return; }
+  let pw;
+  do { pw = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0'); } while (weak_(pw));
+  savePassword_(year, no, pw);
+  CacheService.getScriptCache().remove('miss' + no);
+  ui.alert('학번 ' + no + '의 새 비밀번호는 ' + pw + '입니다. 학생에게만 알려 주세요. 이 창을 닫으면 다시 볼 수 없습니다.');
 }
 
 /* 지금 학기 기록 시트에 "보고서 보기" 탭을 만듭니다. 이미 있으면 새로 고칩니다. */
@@ -167,6 +228,13 @@ function buildView_(file) {
   const pick = what => `=IF(ISNUMBER($B$4),TRANSPOSE(FILTER(${what},${head}<>"제출번호",${row}<>"")),"")`;
 
   v.getRange('A1:A4').setValues([['실험'], ['학번'], ['제출 시각'], ['기록 시트의 줄 번호']]);
+  v.getRange('A5').setValue('피드백 쓰기');
+  v.getRange('B5').setFormula(`=IFERROR(IF(ISNUMBER($B$4),HYPERLINK("#gid="&VLOOKUP($B$1,$F$2:$G,2,FALSE)&"&range=F"&$B$4,"여기를 눌러 이 학생의 피드백 칸으로 가기"),""),"")`);
+  const tabs = file.getSheets().filter(t => names.indexOf(t.getName()) >= 0);
+  tabs.forEach(feedColumn_);
+  v.getRange('F1:G1').setValues([['실험 탭', '탭 번호']]);
+  if (tabs.length) v.getRange(2, 6, tabs.length, 2).setValues(tabs.map(t => [t.getName(), t.getSheetId()]));
+  v.hideColumns(6, 2);
   v.getRange('B2').setNumberFormat('@');
   if (names.indexOf(v.getRange('B1').getDisplayValue()) < 0) v.getRange('B1').setValue(names[0] || '');
   v.getRange('B3').setFormula(`=IF(ISNUMBER($B$4),INDIRECT(${tab}A"&$B$4),"")`).setNumberFormat('yyyy-mm-dd hh:mm');
@@ -194,6 +262,7 @@ function doGet(e) {
     const list = readQuestions_(String(e.parameter.exp || ''));
     return json_({
       ok: true,
+      api: SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PASS) ? 2 : 1,     // 2: 내 보고서를 쓸 수 있음
       open: isOpen_(readSettings_()),
       questions: list.map(q => q.required ? { n: q.n, group: q.group, text: q.text } : { n: q.n, group: q.group, optional: true, text: q.text })
     });
@@ -209,10 +278,11 @@ function doPost(e) {
   try {
     if (e.postData.contents.length > 60000) return fail_('내용이 너무 길어요. 줄여서 다시 내 주세요.');
     const d = JSON.parse(e.postData.contents);
+    if (d.action === 'mine') return mine_(d, lock);
     const set = readSettings_();
     if (!isOpen_(set)) return fail_('지금은 보고서를 받고 있지 않아요. 선생님께 확인해 주세요.');
     if (String(d.code).trim() !== String(set['제출 코드']).trim()) return fail_('제출 코드가 맞지 않아요. 선생님이 알려 주신 코드를 확인해 주세요.');
-    const no = String(d.no), sid = String(d.sid);
+    const no = String(d.no), sid = String(d.sid), pw = String(d.pw || '');
     if (!/^\d{3,8}$/.test(no)) return fail_('학번을 숫자로 써 주세요.');
     if (!/^[0-9a-f]{24}$/.test(sid)) return fail_('제출하지 못했어요. 새로고침한 뒤 다시 내 주세요.');
     const qs = readQuestions_(String(d.exp));
@@ -224,6 +294,15 @@ function doPost(e) {
       .map((r, i) => (i + 1) + '회: ' + String(r).slice(0, 200)).join('\n');
 
     if (!lock.tryLock(25000)) return fail_('한꺼번에 많이 내고 있어요. 잠시 뒤 다시 눌러 주세요.');
+    const year = year_(set['현재 학기']), mine = accounts_().find(a => a.year === year && a.no === no);
+    if (mine) {
+      const bad = check_(no, pw, [mine]).error;
+      if (bad) return fail_(bad === WRONG ? '이 학번으로 정해 둔 비밀번호와 달라요. 학번과 비밀번호를 확인해 주세요. 잊었다면 선생님께 말씀드리세요.' : bad);
+    } else {
+      if (weak_(pw)) return fail_('비밀번호는 123456이나 111111처럼 쉬운 번호 말고 다른 숫자 6자리로 정해 주세요.');
+      if (d.first !== true) return json_({ ok: false, first: true });       // 처음 내는 학번이면 비밀번호를 한 번 더 확인합니다.
+      savePassword_(year, no, pw);
+    }
     const sh = recordSheet_(set['기록 시트 주소'], qs[0].name);
     const head = headers_(sh, qs);
     const lastRow = sh.getLastRow();
@@ -241,10 +320,101 @@ function doPost(e) {
     return json_({ ok: true });
   } catch (err) {
     console.error(err);
-    return fail_('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    return fail_('처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
   } finally {
     lock.releaseLock();
   }
+}
+
+/* 학생이 자기 보고서 다시 보기. 학번과 비밀번호가 맞을 때만 보냅니다. */
+function mine_(d, lock) {
+  const no = String(d.no), pw = String(d.pw || '');
+  if (!/^\d{3,8}$/.test(no) || !/^\d{6}$/.test(pw)) return fail_('학번과 비밀번호 숫자 6자리를 써 주세요.');
+  if (!lock.tryLock(25000)) return fail_('한꺼번에 많이 보고 있어요. 잠시 뒤 다시 눌러 주세요.');
+  const who = check_(no, pw, accounts_().filter(a => a.no === no));
+  lock.releaseLock();
+  if (who.error) return fail_(who.error);
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const qs = ss.getSheetByName(QUESTIONS).getDataRange().getDisplayValues().slice(1).filter(r => r[0].trim() && r[5].trim());
+  const open = {}, model = {};
+  ss.getSheetByName(OPEN).getDataRange().getValues().slice(1).forEach(r => { open[String(r[0]).trim()] = r[2] === true; });
+  ss.getSheetByName(MODEL).getDataRange().getDisplayValues().slice(1).forEach(r => { model[r[0].trim() + '|' + r[2].trim()] = r[4].trim(); });
+  const idOf = {};
+  qs.forEach(r => { idOf[r[1].trim() || r[0].trim()] = r[0].trim(); });
+
+  const reports = [], years = who.years;
+  /* 학번은 학년도마다 주인이 바뀌므로, 비밀번호가 맞은 학년도의 시트만 찾습니다. */
+  ss.getSheetByName(TERMS).getDataRange().getDisplayValues().slice(1).filter(t => t[1].trim() && years.indexOf(year_(t[0])) >= 0).forEach(t => {
+    let file;
+    try { file = SpreadsheetApp.openByUrl(t[1].trim()); } catch (err) { console.error('열 수 없는 기록 시트: ' + t[0], err); return; }
+    file.getSheets().filter(sh => idOf[sh.getName()]).forEach(sh => {
+      const all = sh.getDataRange().getDisplayValues(), head = all[0], f = head.indexOf(FEED);
+      const rows = all.slice(1).filter(r => r[1].trim() === no);
+      const r = rows.filter(x => x[2]).pop();
+      if (!r) return;
+      const exp = idOf[sh.getName()], list = qs.filter(q => q[0].trim() === exp);
+      const answerOf = q => (open[exp] && model[exp + '|' + q[2].trim()]) || '';
+      const items = [];
+      head.forEach((h, i) => {
+        if (i < FIXED.length || i === f || !h) return;
+        const q = list.find(x => title_({ n: Number(x[2]), text: x[5].trim() }) === h);
+        if (r[i].trim() || (q && answerOf(q))) items.push({ q: h, a: r[i], model: q ? answerOf(q) : '' });
+      });
+      items.sort((a, b) => parseInt(a.q, 10) - parseInt(b.q, 10));
+      const noted = f < 0 ? [] : rows.filter(x => x[f].trim()), last = noted[noted.length - 1];
+      const out = { exp: exp, name: sh.getName(), term: t[0], at: r[0], records: r[3], items: items };
+      if (last) { out.feedback = last[f].trim(); if (last !== r) out.feedbackFor = last[0]; }   // 고쳐 낸 뒤에도 앞 제출에 받은 피드백을 보여 줍니다.
+      reports.push(out);
+    });
+  });
+  reports.sort((a, b) => a.at < b.at ? 1 : -1);
+  return json_({ ok: true, reports: reports });
+}
+
+/* ---------- 비밀번호 ---------- */
+
+const WRONG = '학번이나 비밀번호가 맞지 않아요. 아직 보고서를 낸 적이 없다면 먼저 제출해 주세요.';
+
+/* 학기 이름 "2027-1"의 학년도는 2027입니다. */
+const year_ = term => (String(term).match(/\d{4}/) || [String(term).trim()])[0];
+const weak_ = pw => !/^\d{6}$/.test(pw) || /^(\d)\1{5}$/.test(pw) || '01234567890'.indexOf(pw) >= 0 || '09876543210'.indexOf(pw) >= 0;
+
+/* 비밀번호는 그대로 적어 두지 않고, 이 스크립트만 아는 열쇠로 바꾼 확인값만 시트에 남깁니다. */
+function seal_(year, no, pw) {
+  const store = PropertiesService.getScriptProperties();
+  let key = store.getProperty('PASS_KEY');
+  if (!key) { key = Utilities.getUuid() + Utilities.getUuid(); store.setProperty('PASS_KEY', key); }
+  return Utilities.base64Encode(Utilities.computeHmacSha256Signature(year + '|' + no + '|' + pw, key));
+}
+
+function accounts_() {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PASS).getDataRange().getDisplayValues().slice(1)
+    .map((r, i) => ({ year: r[0].trim(), no: r[1].trim(), seal: r[2].trim(), row: i + 2 })).filter(a => a.no);
+}
+
+function savePassword_(year, no, pw) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PASS), old = accounts_().find(a => a.year === year && a.no === no);
+  const at = old ? old.row : sh.getLastRow() + 1;
+  if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 100);
+  sh.getRange(at, 1, 1, 2).setNumberFormat('@');
+  sh.getRange(at, 1, 1, 4).setValues([[year, no, seal_(year, no, pw), new Date()]]);
+  SpreadsheetApp.flush();
+}
+
+/* 잠금(lock)을 잡은 상태에서 부릅니다. 한 학번에 10분 동안 5번 틀리면 잠시 막습니다. */
+function check_(no, pw, list) {
+  const cache = CacheService.getScriptCache(), key = 'miss' + no, n = Number(cache.get(key) || 0);
+  if (n >= 5) return { error: '비밀번호가 여러 번 틀려서 잠시 막았어요. 10분 뒤에 다시 해 주세요.' };
+  const years = list.filter(a => a.seal === seal_(a.year, no, pw)).map(a => a.year);
+  if (!years.length) { cache.put(key, String(n + 1), 600); return { error: WRONG }; }
+  cache.remove(key);
+  return { years: years };
+}
+
+function hasReport_(no) {
+  return SpreadsheetApp.openByUrl(readSettings_()['기록 시트 주소']).getSheets()
+    .some(sh => sh.getRange('B1').getDisplayValue() === FIXED[1] && sh.getDataRange().getDisplayValues().some(r => r[1].trim() === no));
 }
 
 /* ---------- 도우미 ---------- */
@@ -278,12 +448,23 @@ function readQuestions_(exp) {
 function recordSheet_(url, name) {
   const ss = SpreadsheetApp.openByUrl(url);
   const sh = ss.getSheetByName(name);
-  if (sh) return sh;
-  const made = ss.insertSheet(name, 0);
-  made.getRange(1, 1, 1, FIXED.length).setValues([FIXED]);
+  if (sh) { feedColumn_(sh); return sh; }
+  const made = ss.insertSheet(name, ss.getNumSheets());
+  made.getRange(1, 1, 1, FIXED.length + 1).setValues([FIXED.concat(FEED)]);
+  made.setColumnWidth(6, 300);
   made.setFrozenRows(1);
   made.setFrozenColumns(2);
+  const v = ss.getSheetByName(VIEW);                       // "피드백 쓰기" 링크가 새 탭을 찾을 수 있게 적어 둡니다.
+  if (v) v.getRange(v.getRange('F1:F').getDisplayValues().filter(r => r[0]).length + 1, 6, 1, 2).setValues([[name, made.getSheetId()]]);
   return made;
+}
+
+/* 예전에 만든 실험 탭에 피드백 열이 없으면 넣습니다. 이미 있는 답은 오른쪽으로 한 칸 옮겨질 뿐 그대로입니다. */
+function feedColumn_(sh) {
+  if (sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].indexOf(FEED) >= 0) return;
+  sh.insertColumnAfter(FIXED.length);
+  sh.getRange(1, FIXED.length + 1).setValue(FEED);
+  sh.setColumnWidth(FIXED.length + 1, 300);
 }
 
 /* 질문 문장이 바뀌면 새 열을 만들어, 답이 언제나 그때의 질문 아래에 놓이게 합니다. */

@@ -16,10 +16,27 @@
     <h1>지구과학 시뮬레이션 탐구</h1>
     <p>직접 해 보기 어려운 실험을 조건을 바꿔 가며 해 보세요.</p>
     <nav id="jump" aria-label="과목 바로가기"></nav>
+    <a id="toMine" href="#my-reports" hidden>내 보고서 보기</a>
   </header>
   <nav id="dock" aria-label="과목 이동" class="off"></nav>
   <main id="layers"></main>
   <footer>제작: 지구과학 교사 싸곰(ssakom). 출처를 밝히면 수업에 자유롭게 쓸 수 있고, 상업적 이용은 안 됩니다. <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko" target="_blank" rel="license noopener" style="white-space:nowrap">CC BY-NC 4.0</a></footer>
+</div>
+<div id="mine" hidden>
+  <div class="bar"><a href="#">← 실험 목록</a><h2 id="mTitle" tabindex="-1">내 보고서</h2><button type="button" id="mOut" hidden>닫고 나가기</button></div>
+  <main>
+    <form id="mForm" novalidate>
+      <p>제출할 때 쓴 학번과 비밀번호를 쓰면 지금까지 낸 보고서를 볼 수 있어요.</p>
+      <div class="pair">
+        <div><label for="mNo">학번</label><input id="mNo" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+        <div><label for="mPw">비밀번호</label><input id="mPw" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></div>
+      </div>
+      <p id="mMsg" role="status"></p>
+      <button class="go" id="mGo">보고서 불러오기</button>
+      <p class="small">비밀번호는 보고서를 처음 낼 때 정한 숫자 6자리예요. 잊었다면 선생님께 말씀드리세요.</p>
+    </form>
+    <div id="mList" hidden></div>
+  </main>
 </div>
 <div id="viewer" hidden>
   <div class="bar"><a href="#" id="back">← 실험 목록</a><h2 id="simTitle" tabindex="-1"></h2>
@@ -47,9 +64,17 @@
         <div><label for="rNo">학번</label><input id="rNo" inputmode="numeric" autocomplete="off" maxlength="8"></div>
         <div><label for="rCode">제출 코드</label><input id="rCode" autocomplete="off" maxlength="20"></div>
       </div>
+      <label for="rPw">비밀번호 (숫자 6자리)</label>
+      <input id="rPw" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="rPwTip">
+      <p class="small" id="rPwTip">처음 낼 때 쓴 번호가 내 비밀번호가 되고, "내 보고서"를 볼 때 씁니다. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p>
+      <div id="rFirst" hidden>
+        <label for="rPw2">처음 내는 학번이에요. 비밀번호를 한 번 더 써 주세요.</label>
+        <input id="rPw2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+      </div>
       <p id="rMsg" role="status"></p>
       <button class="go" id="rSend">제출하기</button>
       <p id="rSent" role="status" hidden></p>
+      <p id="rMine" hidden><a href="#my-reports">내 보고서에서 다시 보기</a></p>
       <p class="small">쓰는 내용은 이 기기에 임시로 남아요. 함께 쓰는 기기라면 제출한 뒤 지워 주세요.</p>
       <button type="button" class="x" id="rReset">모두 지우고 새로 쓰기</button>
     </form>
@@ -59,6 +84,7 @@
 <script src="config.js"></script>
 <script src="reports.js"></script>
 <script src="report.js"></script>
+<script src="mine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

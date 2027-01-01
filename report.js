@@ -26,7 +26,7 @@ const Report = (() => {
     id = x; form = REPORTS[x]; qs = form.questions; d = load(); top = 0; last = null; pending = null; live = false; note = ''; hold = 0; part = null; jump = false;
     $('rLog').hidden = !!form.sections;
     $('viewer').classList.add('has-report');
-    $('rNo').value = d.no; $('rCode').value = ''; say('');
+    $('rNo').value = d.no; $('rCode').value = ''; clearPw(); say('');
     $('rPreview').hidden = !preview;
     fold(false); show('sim'); drawQuestions(); drawRows(); drawLast(); drawSent();
     if (REPORT_URL) {
@@ -147,7 +147,8 @@ const Report = (() => {
     $('rLast').setAttribute('aria-live', live ? 'off' : 'polite');
     $('rLast').textContent = last ? (live ? '지금 값: ' : '') + rowText(last) : note ? note : d.rows.length ? `${d.rows.length}회 기록했어요. 조건을 바꿔 다시 실험해 보세요.` : '실험을 하면 여기에서 결과를 기록할 수 있어요.';
   }
-  function drawSent() { $('rSent').textContent = d.sent; $('rSent').hidden = !d.sent; }
+  function drawSent() { $('rSent').textContent = d.sent; $('rSent').hidden = $('rMine').hidden = !d.sent; }
+  const clearPw = () => { $('rPw').value = $('rPw2').value = ''; $('rFirst').hidden = true; };   // 비밀번호는 기기에 남기지 않습니다.
 
   function add() {
     if (!last) return;
@@ -182,13 +183,16 @@ const Report = (() => {
     e.preventDefault();
     if (sending) return;
     const stop = (t, n) => { say(t, true); n?.focus(); };
-    const no = $('rNo').value.trim(), code = $('rCode').value.trim(), from = id;
+    const no = $('rNo').value.trim(), pw = $('rPw').value.trim(), code = $('rCode').value.trim(), from = id;
     const left = form.basics.filter(b => !b.test(d.rows));
     if (left.length) return stop('아직 기록하지 않은 실험이 있어요: ' + left.map(b => (b.section ? b.section + ' - ' : '') + b.label).join(' / '));
     const miss = qs.find(q => !q.optional && !(d.answers[q.n] || '').trim());
     if (miss) return stop(`${miss.n}번 답을 써 주세요.`, $('rq' + miss.n));
     if (!/^\d{3,8}$/.test(no)) return stop('학번을 숫자로 써 주세요.', $('rNo'));
     if (!code) return stop('선생님이 알려 주신 제출 코드를 써 주세요.', $('rCode'));
+    if (!/^\d{6}$/.test(pw)) return stop('비밀번호를 숫자 6자리로 써 주세요.', $('rPw'));
+    const first = !$('rFirst').hidden;
+    if (first && $('rPw2').value.trim() !== pw) return stop('두 비밀번호가 달라요. 똑같이 써 주세요.', $('rPw2'));
     if (preview) return stop('미리보기라서 실제로 보내지는 않았어요. 빠진 곳 없이 모두 채워졌습니다.');
 
     const data = { exp: id, no, code, answers: Object.fromEntries(qs.map(q => [q.n, (d.answers[q.n] || '').trim()])), records: d.rows.map(rowText) };
@@ -196,12 +200,13 @@ const Report = (() => {
     if (pending?.same !== same) pending = { same, sid: newId() };   // 같은 내용을 다시 보내도 한 번만 저장됩니다.
     sending = true; $('rSend').disabled = true; say('보내는 중이에요. 창을 닫지 마세요.');
     let r;
-    try { r = await post(JSON.stringify({ ...data, sid: pending.sid })); }
+    try { r = await post(JSON.stringify({ ...data, pw, first, sid: pending.sid })); }
     catch (err) { r = { ok: false, error: '연결이 되지 않아 제출하지 못했어요. 쓴 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.' }; }
     sending = false; $('rSend').disabled = false;
     if (id !== from) return;
+    if (r.first) { $('rFirst').hidden = false; return stop('아직 제출되지 않았어요. 비밀번호를 한 번 더 쓰고 제출하기를 눌러 주세요.', $('rPw2')); }
     if (!r.ok) return stop(r.error || '제출하지 못했어요. 다시 눌러 주세요.');
-    pending = null;
+    pending = null; clearPw();
     d.sent = `학번 ${no}, ${new Date().toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 제출했어요. 고쳐서 다시 내면 새로 낸 것이 최신으로 표시됩니다.`;
     save(); drawSent(); say('');
   }
@@ -211,15 +216,15 @@ const Report = (() => {
     if (Date.now() - sure > 5000) { sure = Date.now(); $('rReset').textContent = '정말 지울까요? 한 번 더 누르기'; setTimeout(() => { $('rReset').textContent = '모두 지우고 새로 쓰기'; }, 5000); return; }
     sure = 0; $('rReset').textContent = '모두 지우고 새로 쓰기';
     d = blank(); last = null; pending = null; try { localStorage.removeItem(key()); } catch (e) {}
-    $('rNo').value = ''; $('rCode').value = ''; say(''); drawQuestions(); drawRows(); drawLast(); drawSent();
+    $('rNo').value = ''; $('rCode').value = ''; clearPw(); say(''); drawQuestions(); drawRows(); drawLast(); drawSent();
   }
 
-  $('rNo').addEventListener('input', () => { d.no = $('rNo').value; save(); });
+  $('rNo').addEventListener('input', () => { $('rFirst').hidden = true; $('rPw2').value = ''; d.no = $('rNo').value; save(); });
   $('rAdd').addEventListener('click', add);
   $('rForm').addEventListener('submit', submit);
   $('rReset').addEventListener('click', reset);
   $('rFold').addEventListener('click', () => fold(!$('viewer').classList.contains('fold')));
   $('tabSim').addEventListener('click', () => show('sim'));
   $('tabRep').addEventListener('click', () => show('rep'));
-  return { enabled, open, close };
+  return { enabled, open, close, post };
 })();
