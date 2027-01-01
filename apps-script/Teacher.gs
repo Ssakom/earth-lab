@@ -193,6 +193,8 @@ h3{margin:24px 0 6px;font-size:16px;line-height:1.55;font-weight:700}
   function fail(t){say(t,true)}
   function options(s,list){s.replaceChildren.apply(s,list.map(function(x){var o=el('option','',x[1]);o.value=x[0];return o}))}
   function room(no){return no.length>2?no.slice(0,-2):no}
+  /* 1101은 1학년 1반 1번, 10101은 1학년 1반 1번, 11203은 1학년 12반 3번입니다. */
+  function roomName(c){return /^[1-3][0-9]{1,2}$/.test(c)&&+c.slice(1)?c[0]+'학년 '+(+c.slice(1))+'반':c}
   function shown(){var c=$('cls').value;return data.list.filter(function(x){return !c||room(x.no)===c})}
   function dirty(x){return x.sid in draft&&draft[x.sid].trim()!==x.feedback.trim()}
 
@@ -212,7 +214,7 @@ h3{margin:24px 0 6px;font-size:16px;line-height:1.55;font-weight:700}
       if(my!==turn)return;
       data=r;cur=null;
       var c=[];r.list.forEach(function(x){if(c.indexOf(room(x.no))<0)c.push(room(x.no))});
-      options($('cls'),[['','전체']].concat(c.map(function(x){return [x,x]})));
+      options($('cls'),[['','전체']].concat(c.map(function(x){return [x,roomName(x)]})));
       $('cls').value=c.indexOf(keep)<0?'':keep;
       options($('q'),r.questions.map(function(q,i){return [i,q]}));
       draw();
@@ -263,7 +265,7 @@ h3{margin:24px 0 6px;font-size:16px;line-height:1.55;font-weight:700}
     var k=+$('q').value||0,a=shown().map(function(x){return x.answers[k].trim()}).filter(Boolean);
     for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}
     $('qTitle').textContent=data.questions[k]||'';
-    $('qCount').textContent=($('cls').value?$('cls').value+'반, ':'전체, ')+'답 '+a.length+'개. 학번 없이 순서를 섞어 보여 줍니다.';
+    $('qCount').textContent=($('cls').value?roomName($('cls').value)+', ':'전체, ')+'답 '+a.length+'개. 학번 없이 순서를 섞어 보여 줍니다.';
     $('qList').replaceChildren.apply($('qList'),a.map(function(t){return el('li','',t)}));
   }
   $('setup').onsubmit=function(e){e.preventDefault();say('연결하는 중입니다.');run('connect',[$('url').value],begin,fail)};
