@@ -17,22 +17,34 @@ function owner_() {
 function guard_() { if (!owner_()) throw new Error('선생님 계정으로만 쓸 수 있습니다.'); }
 
 function settings_() {
-  const url = PropertiesService.getScriptProperties().getProperty('SETTINGS_URL');
-  return url ? SpreadsheetApp.openByUrl(url) : null;
+  const id = PropertiesService.getScriptProperties().getProperty('SETTINGS_ID');
+  return id ? SpreadsheetApp.openById(id) : null;
 }
 function table_(ss, name) {
   const t = ss.getSheetByName(name);
   return t ? t.getDataRange().getDisplayValues().slice(1) : [];
 }
 
-/* 처음 한 번 설정 시트의 주소를 적어 둡니다. */
+/* 처음 한 번 설정 시트의 주소를 적어 둡니다. 주소 모양이 조금씩 달라도 되도록 시트 번호만 꺼내 씁니다. */
 function connect(url) {
   guard_();
+  const text = String(url).trim(), id = (text.match(/\/d\/([\w-]{20,})/) || text.match(/^([\w-]{20,})$/) || [])[1];
+  if (!id || /\/d\/e\//.test(text)) return { error: /script\.google/.test(text) ? '앱스크립트 주소입니다. 설정 시트를 열었을 때 주소창에 나오는 docs.google.com/spreadsheets 주소를 넣어 주세요.' : '구글 시트 주소가 아닙니다. 설정 시트를 열었을 때 주소창에 나오는 docs.google.com/spreadsheets 주소를 넣어 주세요.' };
   let ss;
-  try { ss = SpreadsheetApp.openByUrl(String(url).trim()); } catch (e) { return { error: '시트를 열 수 없습니다. 주소를 확인해 주세요.' }; }
-  if (!ss.getSheetByName('설정') || !ss.getSheetByName('질문')) return { error: '설정 시트가 아닙니다. "설정" 탭과 "질문" 탭이 있는 시트의 주소를 넣어 주세요.' };
-  PropertiesService.getScriptProperties().setProperty('SETTINGS_URL', String(url).trim());
+  try { ss = SpreadsheetApp.openById(id); } catch (e) {
+    console.error(e);
+    return { error: '시트를 열 수 없습니다. 지금 이 화면을 실행하는 계정은 ' + Session.getEffectiveUser().getEmail() + '입니다. 구글이 알려 준 까닭: ' + e.message };
+  }
+  const lack = ['설정', '질문'].filter(n => !ss.getSheetByName(n));
+  if (lack.length) return { error: '"' + ss.getName() + '" 시트에는 "' + lack.join('", "') + '" 탭이 없습니다. 학기별 기록 시트가 아니라 "설정" 탭이 있는 시트의 주소를 넣어 주세요.' };
+  PropertiesService.getScriptProperties().setProperty('SETTINGS_ID', id);
   return start();
+}
+
+/* 편집 화면에서 이 함수를 골라 "실행"을 누르면 시트를 여는 권한을 다시 묻습니다. */
+function allow() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  console.log('권한이 모두 허용되어 있습니다.');
 }
 
 /* 학기와 실험 목록 */
