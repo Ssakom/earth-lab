@@ -42,14 +42,14 @@ summary::before{content:"+";width:1.2em;font-weight:900}details[open]>summary::b
 details ul{margin:0 0 10px;padding-left:1.2em}details li{margin-bottom:5px;max-width:68ch}
 .more{margin-top:22px;font-size:15px}
 @media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr);gap:14px}.sec{height:250px}.tabs button{flex:1;padding:0 4px;font-size:15px;line-height:1.2}}
-#sky{display:block;width:100%;height:440px;border-radius:8px}#sky.low{height:210px}
+#sky{display:block;width:100%;height:490px;border-radius:8px}#sky.low{height:210px}
 .grid{grid-template-rows:auto 1fr;row-gap:6px}.side{grid-column:2;grid-row:1/3}.low2{grid-column:1}#plot{display:block;width:100%;height:230px;border-radius:8px;touch-action:pan-y}#plot.tall{height:360px;border-radius:0}
 .bal{display:grid;grid-template-columns:minmax(0,11.5em) 1fr auto;gap:6px 10px;align-items:center;font-size:15px;font-weight:700}
 .bal b{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
 .bar{height:16px;background:var(--soft);border-radius:4px}.bar i{display:block;height:100%;border-radius:0 4px 4px 0}
 .spd{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px}.spd output{font-size:22px;font-variant-numeric:tabular-nums}
 .msg{min-height:46px}
-@media(max-width:700px){.grid{grid-template-rows:none;row-gap:14px}.side,.low2{grid-column:1;grid-row:auto}#sky{height:410px}#plot{height:190px}#plot.tall{height:330px}.msg{min-height:69px}}
+@media(max-width:700px){.grid{grid-template-rows:none;row-gap:14px}.side,.low2{grid-column:1;grid-row:auto}#sky{height:460px}#sky.low{height:210px}#plot{height:190px}#plot.tall{height:330px}.msg{min-height:69px}}
 .rain i{background:#2a62c9}.rain b{min-width:5.2em}
 </style>
 </head>
@@ -97,9 +97,9 @@ details ul{margin:0 0 10px;padding-left:1.2em}details li{margin-bottom:5px;max-w
     <div class="low2"><p class="cap" id="capP"></p><canvas id="plot" role="img"></canvas><div class="key" id="key" style="margin-top:6px"></div></div>
   </div>
   <div class="more"><details><summary>이 모형이 실제와 다른 점</summary><ul>
-    <li>태평양을 따뜻한 해수층과 차가운 심층의 두 층으로 단순하게 나타냈습니다. 깊이와 해수면의 기울기는 잘 보이도록 크게 과장했습니다. 실제 해수면 높이 차는 평상시에 약 50 cm입니다.</li>
-    <li>평상시의 동서 수온 차(8℃), 따뜻한 해수층의 두께(서쪽 150 m, 동쪽 30 m)는 관측에서 어림한 값입니다. 무역풍이 달라졌을 때의 수온, 두께, 기압은 평상시 값에서 일정한 비율로 변한다고 보고 계산했습니다.</li>
-    <li>강수량 막대는 늘고 주는 방향을 보이려고 어림한 값입니다. 상대적 하강 기류는 평상시보다 상승 기류가 약해져 공기가 내려오는 쪽으로 바뀐 것을 나타냅니다.</li>
+    <li>태평양을 온난 수역과 한랭 수역의 두 층으로 단순하게 나타냈습니다. 깊이와 해수면의 기울기는 잘 보이도록 크게 과장했습니다. 실제 해수면 높이 차는 평상시에 약 50 cm입니다.</li>
+    <li>평상시의 동서 수온 차(8℃), 온난 수역의 두께(서쪽 150 m, 동쪽 30 m)는 관측에서 어림한 값입니다. 무역풍이 달라졌을 때의 수온, 두께, 기압은 평상시 값에서 일정한 비율로 변한다고 보고 계산했습니다.</li>
+    <li>강수량 막대는 늘고 주는 방향을 보이려고 어림한 값입니다. 상대적 하강 기류는 평상시보다 상승 기류가 약해져 공기가 내려오는 쪽으로 바뀐 것을 나타냅니다. 그래서 서쪽의 옅은 고리는 평상시와 비교한 차이이며, 무역풍이 반대로 분다는 뜻이 아닙니다.</li>
     <li>무역풍을 학생이 직접 바꾸지만, 실제로는 바람과 수온이 서로 영향을 주고받으며 함께 변합니다.</li>
     <li>강한 엘니뇨 때는 서태평양에서 서풍이 불거나 적도 바로 위의 표층 해류가 얼마 동안 동쪽으로 흐르기도 합니다. 그래도 태평양 전체로 보면 무역풍이 약해진 것이지 바람이 통째로 반대로 바뀐 것은 아닙니다.</li>
     <li>북적도 해류와 남적도 해류 사이에서 늘 동쪽으로 흐르는 적도 반류는 그리지 않았습니다.</li>
@@ -161,53 +161,84 @@ function arrow(g,x1,y1,x2,y2,t,col){                         // t: 굵기
   g.beginPath();g.moveTo(x2,y2);g.lineTo(bx-s*k,by+c*k);g.lineTo(bx+s*k,by-c*k);g.fill();
 }
 function label(g,s,x,y,size,al='center',col=INK,halo='rgba(255,255,255,.85)',b=700){g.font=FONT(size,b);g.textAlign=al;g.lineJoin='round';g.lineWidth=3.5;if(halo){g.strokeStyle=halo;g.strokeText(s,x,y)}g.fillStyle=col;g.fillText(s,x,y)}
+/* 열대 태평양의 입체 단면. 윗면은 위에서 본 바다(가운데 점선이 적도), 앞면은 깊이 방향 단면입니다.
+   윗면 위치는 u(서 0, 동 1)와 v(북 0, 남 1)로 나타냅니다. */
+const tile=document.createElement('canvas');
+const ISLE=[[[0,.62],[.05,.58],[.09,.66],[.12,.6],[.16,.8],[.17,1],[0,1]],[[.1,.42],[.17,.47],[.22,.58],[.14,.53]],[[0,.3],[.045,.3],[.05,.48],[.01,.5]],[[.045,.06],[.065,.08],[.08,.24],[.06,.22]],[[.72,0],[.78,.14],[.86,.22],[.9,.36],[.935,.42],[.915,.56],[.95,.75],[.93,1],[1,1],[1,0]]];
+function sst(q,w,h){                                         // 표층 수온 그림(윗면과 지도에 함께 씀)
+  tile.width=w;tile.height=h;const g=tile.getContext('2d'),im=g.createImageData(w,h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=i/(w-1),la=(.5-(j+.5)/h)*50,s=Math.min(1,Math.max(0,(u-.1)/.85)),e=q.tw+(q.te-q.tw)*s*s*(3-2*s),off=27.6-Math.abs(la)*.07-u*1.1,T=off+(e-off)*Math.exp(-((la/(la>0?6:9))**2)),c=rgb(T),n=(j*w+i)*4;im.data[n]=c[0];im.data[n+1]=c[1];im.data[n+2]=c[2];im.data[n+3]=255}
+  g.putImageData(im,0,0);return tile;
+}
+/* 닫힌 고리 모양의 대기 순환. 공기는 up에서 올라가 위에서 dn 쪽으로 흐르고, 내려와 지표를 따라 돌아옵니다. */
+function loop(g,up,dn,top,base,t,al){
+  const d=dn>up?1:-1,wd=Math.abs(dn-up);if(wd<36||t<.8||al<=0)return;
+  const l=Math.min(up,dn),c=Math.min(26,wd*.3,(base-top)*.4),h=5+t*1.15,mx=(up+dn)/2,my=(top+base)/2+6;
+  g.save();g.globalAlpha=al;g.lineJoin='round';
+  const ring=()=>{g.beginPath();g.roundRect(l,top,wd,base-top,c)};
+  g.strokeStyle='#5f2f86';g.lineWidth=t+2;ring();g.stroke();g.strokeStyle='#a77fd0';g.lineWidth=t;ring();g.stroke();
+  const head=(x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#5f2f86';g.beginPath();g.moveTo(h*1.1,0);g.lineTo(-h*.8,-h);g.lineTo(-h*.8,h);g.fill();g.restore()};
+  const E=d>0?0:Math.PI,B=d>0?Math.PI:0,o=calm||!run?0:(flow*26)%24-12,ox=wd>110?o:0;
+  head(mx+d*(wd*.12+ox),top,E);head(mx-d*(wd*.12+ox),base,B);head(up,my-o*.6,-Math.PI/2);head(dn,my+o*.6,Math.PI/2);
+  g.restore();
+}
 function section(){
-  const F=fit($('sky'));if(!F)return;const[g,W,H]=F,small=W<480,z=small?12.5:15,L=Math.max(26,W*.075),R=W-L,sw=R-L,Y=H*.52,q=sea(D),k=(H-Y-12)/215,tip=D/D0*9,at=u=>L+u*sw;
-  g.fillStyle='#eaf3fb';g.fillRect(0,0,W,H);
-  // 바다
-  const top=x=>Y-tip+(x-L)/sw*2*tip,depth=u=>{const s=u*u*(3-2*u);return q.dw+(q.de-q.dw)*s},line=u=>top(at(u))+depth(u)*k;
-  g.fillStyle='#234f8f';g.beginPath();g.moveTo(L,top(L));g.lineTo(R,top(R));g.lineTo(R,H);g.lineTo(L,H);g.fill();
-  const gr=g.createLinearGradient(L,0,R,0);for(let i=0;i<=6;i++)gr.addColorStop(i/6,hue(q.tw+(q.te-q.tw)*(i/6)));
-  g.fillStyle=gr;g.beginPath();g.moveTo(L,top(L));g.lineTo(R,top(R));for(let i=40;i>=0;i--)g.lineTo(at(i/40),line(i/40));g.fill();
-  g.strokeStyle=INK;g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();for(let i=0;i<=40;i++)g[i?'lineTo':'moveTo'](at(i/40),line(i/40));g.stroke();g.setLineDash([]);
-  g.fillStyle='#8a7350';g.fillRect(0,Y-tip-12,L,H);g.fillRect(R,Y-tip-12,W-R,H);
-  label(g,'서',L/2,H-12,z,'center','#fff',null);label(g,'동',(R+W)/2,H-12,z,'center','#fff',null);
-  // 바다 글자
-  label(g,`수온 ${f1(q.tw)}℃`,L+8,top(L)+z+8,z,'left');
-  label(g,`따뜻한 층 ${Math.round(q.dw)} m`,L+8,line(.03)+z+7,z,'left','#fff','#234f8f');
-  const ey=Math.max(line(1),line(.7))+z+7;label(g,`수온 ${f1(q.te)}℃`,R-8,ey,z,'right','#fff','#234f8f');label(g,`따뜻한 층 ${Math.round(q.de)} m`,R-8,ey+z+6,z,'right','#fff','#234f8f');
-  // 용승: 무역풍이 셀수록 강함
-  const ul=w*30;if(ul>3){arrow(g,R-16,H-8,R-16,H-14-ul,2+w*5,'#fff');label(g,'용승',R-32,H-14,z,'right','#fff','#234f8f')}
-  // 따뜻한 물의 이동: 두 힘이 다를 때만
+  const F=fit($('sky'));if(!F)return;const[g,W,H]=F,small=W<480,z=small?12.5:15,q=sea(D),m=4,sx=W*.13,fw=W-2*m-sx,th=H*.2,Yf=H*.53,k=(H-Yf-8)/215,tip=D/D0*5;
+  const X=(u,v=1)=>m+sx*(1-v)+u*fw,Yv=(u,v=1)=>Yf-th*(1-v)+(u-.5)*2*tip,path=P=>{g.beginPath();P.forEach((a,i)=>g[i?'lineTo':'moveTo'](a[0],a[1]))};
+  const sky=g.createLinearGradient(0,0,0,Yf);sky.addColorStop(0,'#d9eafa');sky.addColorStop(1,'#f6fafd');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  // 윗면
+  g.save();g.imageSmoothingEnabled=true;g.transform(fw,2*tip,-sx,th,m+sx,Yf-th-tip);g.drawImage(sst(q,90,40),0,0,1,1);g.restore();
+  g.lineJoin='round';for(const P of ISLE){path(P.map(([u,v])=>[X(u,v),Yv(u,v)]));g.fillStyle='#86a35c';g.fill();g.strokeStyle='#5f7a3c';g.lineWidth=1;g.stroke()}
+  g.strokeStyle='rgba(23,19,59,.6)';g.lineWidth=1.2;g.setLineDash([5,4]);path([[X(0,.5),Yv(0,.5)],[X(1,.5),Yv(1,.5)]]);g.stroke();g.setLineDash([]);
+  // 옆면(동쪽 대륙)과 앞면
+  path([[X(1),Yv(1)],[X(1,0),Yv(1,0)],[X(1,0),H-th],[X(1),H]]);g.fillStyle='#a58a5c';g.fill();
+  const a=.165,b=.93,sw=b-a,at=f=>X(a+f*sw),top=f=>Yv(a+f*sw),dep=f=>{const s=f*f*(3-2*f);return q.dw+(q.de-q.dw)*s},line=f=>top(f)+dep(f)*k;
+  path([[X(0),Yv(0)],[X(1),Yv(1)],[X(1),H],[X(0),H]]);g.fillStyle='#234f8f';g.fill();
+  const gr=g.createLinearGradient(at(0),0,at(1),0);for(let i=0;i<=6;i++)gr.addColorStop(i/6,hue(q.tw+(q.te-q.tw)*(i/6)));
+  const P=[[at(0),top(0)],[at(1),top(1)]];for(let i=40;i>=0;i--)P.push([at(i/40),line(i/40)]);path(P);g.fillStyle=gr;g.fill();
+  path(P.slice(2));g.strokeStyle=INK;g.lineWidth=2;g.setLineDash([6,4]);g.stroke();g.setLineDash([]);
+  g.fillStyle='#c6a873';path([[X(0),Yv(0)],[at(0),top(0)],[at(0)+5,H],[X(0),H]]);g.fill();path([[at(1),top(1)],[X(1),Yv(1)],[X(1),H],[at(1)-4,H]]);g.fill();
+  label(g,'서',X(a/2),H-12,z,'center',INK,null);label(g,'동',X(.967),H-12,z,'center',INK,null);
+  // 앞면 글자
+  const wt='#fff',hb='#234f8f';
+  label(g,`표층 수온 ${f1(q.tw)}℃`,at(0)+8,top(0)+z+20,z,'left');label(g,'온난 수역',at(0)+8,top(0)+2*z+26,z,'left');
+  label(g,`두께 ${Math.round(q.dw)} m`,at(0)+10,line(.04)+z+6,z,'left',wt,hb);
+  const ey=Math.max(line(1),line(.68))+z+6;label(g,`표층 수온 ${f1(q.te)}℃`,at(1)-8,ey,z,'right',wt,hb);label(g,`두께 ${Math.round(q.de)} m`,at(1)-8,ey+z+5,z,'right',wt,hb);
+  label(g,'수온 약층',at(.43),line(.43)+z+8,z,'center',wt,hb);label(g,'한랭 수역',at(.43),H-10,z,'center',wt,hb);
+  const ul=w*28;if(ul>3){arrow(g,at(1)-18,H-6,at(1)-18,H-12-ul,2+w*5,'#ffb347');label(g,'용승',at(1)-34,H-12,z,'right',wt,hb)}
   const v=gap()/D0;
-  if(!flat()&&(run||t>0||w!==w0)){const len=Math.min(.34,.1+Math.abs(v)*.5)*sw,c=at(.44),y=top(c)+Math.max(50,depth(.44)*k*.62),d=v>0?-1:1;
-    arrow(g,c-d*len/2,y,c+d*len/2,y,5+Math.abs(v)*12,'#c2210f');label(g,'따뜻한 물의 이동',c,y+z+11,z,'center','#a01808')}
-  if(w>.02){const a=at(.64),b=at(.3);arrow(g,a,top(a)+9,b,top(b)+9,w*5,'#0b3f93');label(g,'남적도 해류',at(.47),top(at(.47))+z+16,z,'center','#0b3f93')}
-  // 대기: 워커 순환
-  const s=q.r,ux=at(rise(D)),dx=at(.93),hi=H*.1,lo=Y-tip-52,tw=w*6.5,th=s*6.5;
-  if(w>.02){const a=at(.9),b=D>8?Math.min(ux+26,at(.55)):at(.15);arrow(g,a,lo,b,lo,Math.max(1.5,tw),INK);label(g,`무역풍 ${pc(w)}`,(a+b)/2,lo-11,z)}
-  else label(g,'바람 없음',at(.5),lo,z);
-  if(s>.12){
-    arrow(g,ux,lo+4,ux,hi+46,th,AIR);arrow(g,ux+44,hi+8,dx-8,hi+8,th,AIR);arrow(g,dx,hi+16,dx,lo-12,th,AIR);
-    label(g,'상승',ux+10,(hi+lo)/2+22,z,'left',AIR);label(g,'하강',dx-10,(hi+lo)/2,z,'right',AIR);label(g,'워커 순환',(ux+dx)/2+8,(hi+lo)/2,z+1,'center',AIR);
-    const sink=S.tab==='enso'?Math.min(1,Math.max(0,(D0-D)/36)):0;   // 평상시보다 상승이 약해진 만큼을 상대적 하강 기류로 그림
-    if(sink>.12){const x=at(.06);g.globalAlpha=Math.min(1,sink*2);arrow(g,x,hi+22,x,lo-10,2+sink*3.5,AIR);if(ux-x>(small?92:125)){label(g,'상대적',x+10,(hi+lo)/2-z/2,z,'left',AIR);label(g,'하강 기류',x+10,(hi+lo)/2+z/2+3,z,'left',AIR)}g.globalAlpha=1}
-    const c=Math.min(1.15,.55+s*.5);g.save();g.translate(ux,hi+14);g.scale(c,c);g.fillStyle='#66718c';for(const[x,y,r]of[[-22,4,14],[0,-3,19],[22,4,14]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.beginPath();g.roundRect(-34,4,68,15,7);g.fill();
-    g.strokeStyle='#2a62c9';g.lineWidth=2.5;for(const x of[-27,-17,15,25]){const o=calm||!run?0:(flow*30+x*3)%8;g.beginPath();g.moveTo(x,25+o);g.lineTo(x-4,36+o);g.stroke()}g.restore();
+  if(w>.02){arrow(g,at(.86),top(.86)+9,at(.03),top(.03)+9,w*5,'#0b3f93');label(g,'남적도 해류',at(.67),top(.67)+9+w*2.5+z+3,z,'center','#0b3f93')}
+  if(!flat()&&(run||t>0||w!==w0)){const len=Math.min(.34,.14+Math.abs(v)*.45)*fw*sw,mid=small?.42:.5,c=at(mid),y=top(mid)+Math.max(48,dep(mid)*k*.58),e=v>0?-1:1;
+    arrow(g,c-e*len/2,y,c+e*len/2,y,5+Math.abs(v)*12,'#c2210f');label(g,'따뜻한 물의 이동',c,y+z+9,z,'center','#a01808')}
+  // 대기: 적도를 따라 선 워커 순환
+  const s=q.r,hi=small?38:44,base=Yf-th/2-9,ex=u=>X(u,.5),ux=ex(.14+rise(D)*.72),dx=ex(.9),wx=ex(.1);
+  const sink=S.tab==='enso'?Math.min(1,Math.max(0,(D0-D)/36)):0;
+  if(s>.1){
+    const t1=3+s*7,cx=(ux+dx)/2;
+    g.save();g.fillStyle='rgba(42,98,201,.13)';g.beginPath();g.moveTo(ux-26,hi+18);g.lineTo(ux+26,hi+18);g.lineTo(ux+32,base+8);g.lineTo(ux-32,base+8);g.fill();
+    g.strokeStyle='#2a62c9';g.lineWidth=1.8;for(let i=0;i<7;i++){const x=ux-24+i*8,o=calm||!run?i*13%22:(flow*60+i*13)%22;for(let y=hi+24+o;y<base-4;y+=22){g.beginPath();g.moveTo(x,y);g.lineTo(x-2.5,y+9);g.stroke()}}g.restore();
+    loop(g,ux,wx,hi,base,3+sink*3.5,Math.min(.62,(ux-wx-36)/40)*(sink>.1?1:0));   // 엘니뇨 때 서쪽에 생기는 상대적 하강 쪽 고리
+    loop(g,ux,dx,hi,base,t1,1);
+    const c=(small?.95:1.2)*Math.min(1.15,.65+s*.4);g.save();g.translate(ux,hi-2);g.scale(c,c);
+    for(const[col,dy]of[['#9fb0c6',3],['#ffffff',0]]){g.fillStyle=col;for(const[x,y,e]of[[-27,4,12],[-11,-7,16],[10,-9,17],[27,3,13],[0,6,15]]){g.beginPath();g.arc(x,y+dy,e,0,7);g.fill()}}g.restore();
+    const my=(hi+base)/2;label(g,'워커 순환',cx+(small?8:0),my-2,z+1,'center','#5f2f86');
+    label(g,'하강',dx-23,my+z+8,z,'right','#5f2f86');label(g,'상승',ux+36,my+z+8,z,'left','#5f2f86');
+    if(sink>.1&&ux-wx>(small?84:120)){label(g,'상대적',wx+15,my-2,z,'left','#5f2f86');label(g,'하강 기류',wx+15,my+z+2,z,'left','#5f2f86')}
   }
-  // 기압
-  const pr=(v,n,x,al)=>{const d=v-n,on=S.tab==='enso'&&Math.abs(d)>.04;label(g,`기압 ${f1(v)} hPa`,x,Y-tip-23,z,al);if(on)label(g,`평상시보다 ${sg(d)}`,x,Y-tip-8,z-1,al,d>0?'#a3330a':'#1d4f9e')};
-  pr(q.pw,1009.5,L+4,'left');pr(q.pe,1012,R-4,'right');
-  $('sky').setAttribute('aria-label',`적도 태평양의 동서 단면. 무역풍은 동쪽에서 서쪽으로 ${pc(w)}. 서쪽 수온 ${f1(q.tw)}도, 동쪽 수온 ${f1(q.te)}도. 비가 많이 오는 곳은 ${wet()}`);
+  // 윗면 글자: 무역풍과 기압
+  const fy=u=>Yv(u,.97)-1;
+  if(w>.02){const ya=Yv(.5,.67);arrow(g,X(.84,.67),ya+tip*.6,X(.24,.67),ya-tip*.5,2+w*6,'#8a5a00');arrow(g,X(.835,.67),ya+tip*.6,X(.25,.67),ya-tip*.5,w*6,'#ffd23e');label(g,`무역풍 ${pc(w)}`,X(.55,.94),fy(.55),z)}
+  else label(g,'바람 없음',X(.55,.8),Yv(.55,.8),z);
+  if(s>.1){const dp=q.pw-1009.5,chg=S.tab==='enso'&&Math.abs(dp)>.04,up='#a3330a',down='#1d4f9e';
+    label(g,chg?dp>0?'기압 상승':'기압 하강':'저기압',X(.19,.94),fy(.19),z,'left',chg&&dp>0?up:down);label(g,chg?dp>0?'기압 하강':'기압 상승':'고기압',X(.92,.94),fy(.92),z,'right',chg&&dp>0?down:up)}
+  $('sky').setAttribute('aria-label',`열대 태평양의 입체 단면. 무역풍은 동쪽에서 서쪽으로 ${pc(w)}. 서쪽 표층 수온 ${f1(q.tw)}도, 동쪽 ${f1(q.te)}도. 공기가 상승해 비가 많이 오는 곳은 ${wet()}${sink>.1?', 서태평양에는 상대적 하강 기류':''}`);
 }
 /* 위에서 본 태평양. 경도는 동경 120도부터 서경 75도까지, 위도는 남북 24도 */
 const LAND=[[[118,25],[121,25],[121,22],[118,22]],[[120,18],[122,18],[124,13],[126,7],[122,7],[120,14]],[[118,7],[119,5],[117,1],[116,-4],[112,-4],[112,7]],[[119,1],[125,1],[121,-1],[123,-5],[120,-5]],[[131,-1],[138,-2],[147,-6],[150,-10],[143,-9],[138,-8],[133,-4]],[[112,-22],[122,-18],[129,-14],[136,-12],[137,-16],[141,-17],[142.5,-11],[146,-19],[153,-25],[112,-25]],
   [[246,25],[255,19],[265,15],[272,13],[276,9],[282,8],[280,2],[279,-5],[284,-14],[290,-18],[290,-25],[300,-25],[300,25],[262,25],[262,20],[258,23]]];
-const tile=document.createElement('canvas');tile.width=90;tile.height=40;
 function map(){
-  const F=fit($('plot'));if(!F)return;const[g,W,H]=F,A=115,B=287,X=v=>(v-A)/(B-A)*W,Yy=v=>H/2-v/25*(H/2),z=W<480?12:14.5,q=sea(D),tg=tile.getContext('2d'),im=tg.createImageData(90,40);
-  for(let j=0;j<40;j++)for(let i=0;i<90;i++){const u=i/89,la=(.5-(j+.5)/40)*50,s=Math.min(1,Math.max(0,(u-.1)/.85)),e=q.tw+(q.te-q.tw)*s*s*(3-2*s),off=27.6-Math.abs(la)*.07-u*1.1,T=off+(e-off)*Math.exp(-((la/(la>0?6:9))**2)),c=rgb(T),n=(j*90+i)*4;im.data[n]=c[0];im.data[n+1]=c[1];im.data[n+2]=c[2];im.data[n+3]=255}
-  tg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(tile,0,0,W,H);
+  const F=fit($('plot'));if(!F)return;const[g,W,H]=F,A=115,B=287,X=v=>(v-A)/(B-A)*W,Yy=v=>H/2-v/25*(H/2),z=W<480?12:14.5,q=sea(D);
+  g.imageSmoothingEnabled=true;g.drawImage(sst(q,90,40),0,0,W,H);
   g.strokeStyle='rgba(23,19,59,.45)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();g.setLineDash([]);
   g.fillStyle='#8a7350';for(const P of LAND){g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Yy(p[1])));g.fill()}
   label(g,'적도',X(272)-4,H/2-5,z-1,'right',INK,'rgba(255,255,255,.7)',400);
@@ -270,13 +301,13 @@ function ui(){
   }else{
     rain(D).forEach((v,i)=>{const k='ABC'[i];$('bar'+k).style.width=v/115*100+'%';put('num'+k,rainWord(D,i))});put('numW',pc(w));put('numS',pc(D/D0));$('barW').style.width=w/1.4*100+'%';$('barS').style.width=D/D0/1.4*100+'%';
     $('w').value=Math.round(w*100);put('wO',pc(w));put('go',run?'시간 멈추기':S.tab==='norm'&&!w?'무역풍 불게 하기':'시간 흘려보내기');$('go').disabled=!run&&flat()&&!(S.tab==='norm'&&!w);
-    rows=[['지난 시간',Math.round(t)+'개월'],['동서 수온 차',f1(q.tw-q.te)+'℃'],['동서 기압 차',f1(q.pe-q.pw)+' hPa'],['해수면 높이 차',Math.round(46*D/D0)+' cm'],['비가 많은 곳',wet()]];
+    rows=[['지난 시간',Math.round(t)+'개월'],['동서 수온 차',f1(q.tw-q.te)+'℃'],['서태평양 기압',f1(q.pw)+' hPa'],['동태평양 기압',f1(q.pe)+' hPa'],['해수면 높이 차',Math.round(46*D/D0)+' cm'],['비가 많은 곳',wet()]];
   }
   const key=JSON.stringify(rows);if(key!==was){was=key;$('out').replaceChildren(...rows.flatMap(r=>[el('dt','',r[0]),el('dd','',r[1])]))}
 }
 const paint=()=>{if(S.tab==='so'){seesaw();chart()}else{section();map()}};
 const all=()=>{paint();ui()};
-const KEY=[[AIR,'공기의 움직임'],[INK,'무역풍'],['#0b3f93','해류'],['#c2210f','따뜻한 물의 이동']];
+const KEY=[['#8a5fb8','워커 순환'],[INK,'무역풍'],['#0b3f93','해류'],['#c2210f','따뜻한 물의 이동']];
 function sync(){
   start();const so=S.tab==='so';
   $$('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab));$$('[data-only]').forEach(n=>n.hidden=n.dataset.only!==S.tab);$$('[data-not]').forEach(n=>n.hidden=n.dataset.not===S.tab);
@@ -313,7 +344,7 @@ function report(){
   if(S.tab==='enso'&&t===0&&w===1)return{values:null,note:'무역풍의 세기를 바꾸면 기록할 수 있어요.'};
   const when=calmNow?'무역풍이 불기 전':eq?'더 움직이지 않을 때':now?'바꾼 바로 뒤':`${Math.max(1,Math.round(t-tc))}개월 뒤`;
   const two=(a,b)=>`${a}\u00a0/\u00a0${b}`,sst=two(f1(q.tw),f1(q.te)),dep=two(Math.round(q.dw),Math.round(q.de)),hpa=two(f1(q.pw),f1(q.pe)),move=flat()?'없음':gap()>0?'서쪽으로':'동쪽으로',wind=w?`${pc(w)} (동→서)`:'없음',cur=w?'서쪽으로':'없음',wetAt=wet(),fall=[0,1,2].map(i=>rainWord(D,i)).join('\u00a0/\u00a0'),air=S.tab==='norm'?(D<8?'뚜렷하지 않음':'상승'):D0-D>4?'상대적 하강':'상승';
-  return{values:{kind,cond:`무역풍 ${wind}, ${when}`,res:`서/동 수온 ${sst}℃, 따뜻한 층 ${dep} m, 기압 ${hpa} hPa, 비가 많은 곳 ${wetAt}, 강수(서/중앙/동) ${fall}, 서태평양의 공기 ${air}, 따뜻한 물의 이동 ${move}, 북적도·남적도 해류 ${cur}`,wind,when,sst,dep,hpa,rain:wetAt,fall,air,move,cur,eq,now:now&&!eq&&!calmNow,w:Math.round(w*100)}};
+  return{values:{kind,cond:`무역풍 ${wind}, ${when}`,res:`서/동 수온 ${sst}℃, 온난 수역 두께 ${dep} m, 기압 ${hpa} hPa, 비가 많은 곳 ${wetAt}, 강수(서/중앙/동) ${fall}, 서태평양의 공기 ${air}, 따뜻한 물의 이동 ${move}, 북적도·남적도 해류 ${cur}`,wind,when,sst,dep,hpa,rain:wetAt,fall,air,move,cur,eq,now:now&&!eq&&!calmNow,w:Math.round(w*100)}};
 }
 if(window.parent!==window)setInterval(()=>window.parent.postMessage({type:'earthlab:result',live:true,part:PART[S.tab],values:null,...report()},'*'),250);
 }
