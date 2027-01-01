@@ -73,6 +73,8 @@ nav a{font-weight:700;padding:10px 0;min-height:44px;text-underline-offset:5px;t
 #rForm textarea{resize:vertical}
 #rForm textarea[readonly]{background:#eef3f7;border-color:#c4d0db}
 #rForm :is(textarea,input,button):focus-visible,.bar button:focus-visible,.rec button:focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+.guess{margin:12px 0;padding:12px 14px;border-radius:6px;background:#eef3f7;font-size:16px}
+.guess p{margin:4px 0 0;white-space:pre-wrap}
 .small{margin:6px 0;font-size:14px;color:#40566a}
 .go{flex:none;font:inherit;font-weight:700;min-height:48px;padding:0 22px;border:0;border-radius:6px;background:#17133b;color:#fff;cursor:pointer}
 .go:disabled{opacity:.4;cursor:default}

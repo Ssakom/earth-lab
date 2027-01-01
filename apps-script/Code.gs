@@ -187,10 +187,20 @@ function newTerm() {
   const name = r.getResponseText().trim();
   if (r.getSelectedButton() !== ui.Button.OK || !name) return;
   const file = SpreadsheetApp.create('탐구 보고서 ' + name);
+  const before = readSettings_()['현재 학기'], closed = before.trim() && year_(before) !== year_(name) && closeModels_();
   writeSetting_('현재 학기', "'" + name);
   writeSetting_('기록 시트 주소', file.getUrl());
   prepare_();
-  ui.alert('이제 보고서가 "탐구 보고서 ' + name + '" 시트에 쌓입니다. 주소는 설정 탭에 있고, 이전 학기 시트는 그대로 남아 있습니다.');
+  ui.alert('이제 보고서가 "탐구 보고서 ' + name + '" 시트에 쌓입니다. 주소는 설정 탭에 있고, 이전 학기 시트는 그대로 남아 있습니다.' + (closed ? ' 학년도가 바뀌어 공개했던 모범답안은 모두 비공개로 돌려놓았습니다.' : ''));
+}
+
+/* 새 학생들이 탐구 전에 모범답안을 보지 않도록, 학년도가 바뀌면 공개를 모두 풉니다. */
+function closeModels_() {
+  const o = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(OPEN), n = o ? o.getLastRow() - 1 : 0;
+  if (n < 1) return false;
+  const box = o.getRange(2, 3, n, 1), on = box.getValues().some(r => r[0] === true);
+  if (on) box.setValues(box.getValues().map(() => [false]));
+  return on;
 }
 
 /* 비밀번호를 잊은 학생에게 새 번호를 정해 줍니다. */

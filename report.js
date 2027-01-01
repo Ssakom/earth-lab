@@ -83,16 +83,26 @@ const Report = (() => {
       const lab = el('label', '', `${q.n}. ${q.text}${q.optional ? ' (선택)' : ''}`), ta = el('textarea');
       ta.id = 'rq' + q.n; lab.htmlFor = ta.id; ta.rows = 3; ta.maxLength = 2000;
       ta.value = d.answers[q.n] || '';
-      ta.addEventListener('input', () => { d.answers[q.n] = ta.value; save(); });
+      ta.addEventListener('input', () => { d.answers[q.n] = ta.value; save(); drawGuess(); });
       to.push(lab, ta);
       if (q.group === PREDICT) to.push(el('p', 'small lock', ''));
     });
+    // 마지막 필수 질문(결론) 바로 위에 처음에 쓴 예상을 보여 줍니다.
+    const end = qs.filter(q => !q.optional && q.group !== PREDICT).pop();
+    const at = end ? post.findIndex(n => n.htmlFor === 'rq' + end.n) : -1;
+    if (at >= 0) { const b = el('div', 'guess'); b.id = 'rGuess'; post.splice(at, 0, b); }
     // 설정 시트에서 구분 이름을 바꾸어 짝이 맞지 않는 기록표는 질문 앞에 둡니다.
     const rest = (form.sections || []).filter(s => !done.has(s)).flatMap(sectionBox);
     post.unshift(...rest);
     $('rPre').replaceChildren(...pre); $('rPost').replaceChildren(...post);
-    lock(); drawRows();
+    lock(); drawRows(); drawGuess();
     if (act?.startsWith('rq')) $(act)?.focus();
+  }
+  function drawGuess() {
+    const box = $('rGuess'), list = qs.filter(q => q.group === PREDICT && (d.answers[q.n] || '').trim());
+    if (!box) return;
+    box.hidden = !list.length;
+    box.replaceChildren(el('b', '', '내가 처음에 쓴 예상'), ...list.map(q => el('p', '', d.answers[q.n].trim())), el('p', 'small', '실험 결과와 견주어 보고, 생각이 달라졌다면 무엇 때문인지 떠올리며 아래 답을 써 보세요.'));
   }
   function lock() {
     const on = !!d.locked;
