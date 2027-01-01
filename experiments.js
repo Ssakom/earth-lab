@@ -74,5 +74,12 @@ const EXPERIMENTS = [
     subjects: ['science2'],
     question: '온실 기체가 늘어나면 지구는 왜 더워질까?',
     controls: ['처음 온도', '대기', '온실 기체의 양']
+  },
+  {
+    id: 'elnino',
+    title: '엘니뇨와 라니냐: 워커 순환과 남방진동',
+    subjects: ['earth'],
+    question: '무역풍의 세기가 달라지면 태평양의 바다와 대기는 어떻게 변할까?',
+    controls: ['무역풍의 세기', '시간', '실제 관측 시기']
   }
 ];
