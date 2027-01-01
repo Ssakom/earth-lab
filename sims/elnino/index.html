@@ -201,9 +201,9 @@ function section(){
   label(g,'서',X(a/2),H-12,z,'center',INK,null);label(g,'동',X(.967),H-12,z,'center',INK,null);
   // 앞면 글자
   const wt='#fff',hb='#234f8f';
-  label(g,`표층 수온 ${f1(q.tw)}℃`,at(0)+8,top(0)+z+20,z,'left');label(g,'온난 수역',at(0)+8,top(0)+2*z+26,z,'left');
+  label(g,`${small?'':'표층 '}수온 ${f1(q.tw)}℃`,at(0)+8,top(0)+z+20,z,'left');label(g,'온난 수역',at(0)+8,top(0)+2*z+26,z,'left');
   label(g,`두께 ${Math.round(q.dw)} m`,at(0)+10,line(.04)+z+6,z,'left',wt,hb);
-  const ey=Math.max(line(1),line(.68))+z+6;label(g,`표층 수온 ${f1(q.te)}℃`,at(1)-8,ey,z,'right',wt,hb);label(g,`두께 ${Math.round(q.de)} m`,at(1)-8,ey+z+5,z,'right',wt,hb);
+  const ey=Math.max(line(1),line(.68))+z+6;label(g,`${small?'':'표층 '}수온 ${f1(q.te)}℃`,at(1)-8,ey,z,'right',wt,hb);label(g,`두께 ${Math.round(q.de)} m`,at(1)-8,ey+z+5,z,'right',wt,hb);
   label(g,'수온 약층',at(.43),line(.43)+z+8,z,'center',wt,hb);label(g,'한랭 수역',at(.43),H-10,z,'center',wt,hb);
   const ul=w*28;if(ul>3){arrow(g,at(1)-18,H-6,at(1)-18,H-12-ul,2+w*5,'#ffb347');label(g,'용승',at(1)-34,H-12,z,'right',wt,hb)}
   const v=gap()/D0;
